@@ -1,0 +1,114 @@
+import { createHash } from "node:crypto";
+import Parser from "rss-parser";
+import { type Category, type Feed, feedsFor } from "@/lib/feeds";
+
+export type Article = {
+  id: string;
+  title: string;
+  url: string;
+  source: string;
+  sourceId: string;
+  category: Category;
+  publishedAt: string;
+  excerpt?: string;
+};
+
+export type FeedResult = {
+  articles: Article[];
+  /** Noms des sources qui n'ont pas répondu, pour l'affichage inline. */
+  failed: string[];
+};
+
+/** 30 min de cache côté Vercel, comme les en-têtes de /api/feed. */
+export const REVALIDATE_SECONDS = 1800;
+const MAX_ARTICLES = 100;
+const FETCH_TIMEOUT_MS = 8000;
+const MAX_EXCERPT = 240;
+
+const parser = new Parser();
+
+const ENTITIES: Record<string, string> = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&apos;": "'",
+  "&nbsp;": " ",
+};
+
+function toExcerpt(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const text = raw
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&[a-z#0-9]+;/gi, (entity) => ENTITIES[entity.toLowerCase()] ?? " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > 0 ? text.slice(0, MAX_EXCERPT) : undefined;
+}
+
+function articleId(url: string): string {
+  return createHash("sha1").update(url).digest("hex").slice(0, 16);
+}
+
+async function fetchFeed(feed: Feed): Promise<Article[]> {
+  const response = await fetch(feed.url, {
+    next: { revalidate: REVALIDATE_SECONDS },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    headers: {
+      "user-agent": "Veille/1.0 (lecteur RSS personnel)",
+      accept:
+        "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`${feed.id}: HTTP ${response.status}`);
+  }
+
+  const parsed = await parser.parseString(await response.text());
+
+  return parsed.items.flatMap((item) => {
+    const url = item.link?.trim();
+    const title = item.title?.trim();
+    const date = item.isoDate ?? item.pubDate;
+    const time = date ? Date.parse(date) : Number.NaN;
+    if (!url || !title || Number.isNaN(time)) return [];
+
+    return [
+      {
+        id: articleId(url),
+        title,
+        url,
+        source: feed.name,
+        sourceId: feed.id,
+        category: feed.category,
+        publishedAt: new Date(time).toISOString(),
+        excerpt: toExcerpt(item.contentSnippet ?? item.content),
+      },
+    ];
+  });
+}
+
+export async function getArticles(category?: Category): Promise<FeedResult> {
+  const feeds = feedsFor(category);
+  const results = await Promise.allSettled(feeds.map(fetchFeed));
+
+  const byUrl = new Map<string, Article>();
+  const failed: string[] = [];
+
+  results.forEach((result, index) => {
+    if (result.status === "rejected") {
+      failed.push(feeds[index].name);
+      return;
+    }
+    for (const article of result.value) {
+      if (!byUrl.has(article.url)) byUrl.set(article.url, article);
+    }
+  });
+
+  const articles = [...byUrl.values()]
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+    .slice(0, MAX_ARTICLES);
+
+  return { articles, failed };
+}
