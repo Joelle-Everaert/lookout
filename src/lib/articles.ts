@@ -21,6 +21,8 @@ export type FeedResult = {
 
 /** 30 min de cache côté Vercel, comme les en-têtes de /api/feed. */
 export const REVALIDATE_SECONDS = 1800;
+/** Tag purgé par le bouton refresh. */
+export const FEEDS_TAG = "feeds";
 const MAX_ARTICLES = 100;
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_EXCERPT = 240;
@@ -53,7 +55,7 @@ function articleId(url: string): string {
 
 async function fetchFeed(feed: Feed): Promise<Article[]> {
   const response = await fetch(feed.url, {
-    next: { revalidate: REVALIDATE_SECONDS },
+    next: { revalidate: REVALIDATE_SECONDS, tags: [FEEDS_TAG] },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: {
       "user-agent": "Veille/1.0 (lecteur RSS personnel)",

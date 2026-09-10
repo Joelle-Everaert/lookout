@@ -56,6 +56,9 @@ export const FEEDS: Feed[] = [
     url: "https://react.dev/rss.xml",
     category: "frontend",
   },
+  // ponytail: ce flux pèse 3,5 Mo (contenu complet), au-delà des 2 Mo du data
+  // cache Next, donc il est refetché à chaque revalidation de /frontend. Si ça
+  // devient gênant, le mettre en cache soi-même ou ne garder que le changelog.
   {
     id: "vercel",
     name: "Vercel",
