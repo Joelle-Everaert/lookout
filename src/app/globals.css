@@ -107,6 +107,8 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
   }
   body {
     @apply bg-background text-foreground;
@@ -125,5 +127,23 @@
   }
   p {
     text-wrap: pretty;
+  }
+  ::selection {
+    background-color: var(--input);
+    color: var(--foreground);
+  }
+  /* Geist ships a slashed zero, which reads better in dates and counters. */
+  .font-mono {
+    font-feature-settings: "zero" 1;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }

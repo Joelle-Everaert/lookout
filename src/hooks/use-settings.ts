@@ -5,6 +5,7 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import {
   applyTheme,
   DEFAULT_SETTINGS,
+  MAX_READ_IDS,
   SETTINGS_KEY,
   type Settings,
   type Theme,
@@ -37,5 +38,49 @@ export function useSettings() {
     [write],
   );
 
-  return { settings, write, setTheme };
+  /** Lookups over up to 1000 ids, so keep them out of the render path. */
+  const readIds = useMemo(() => new Set(settings.readIds), [settings.readIds]);
+  const disabledSources = useMemo(
+    () => new Set(settings.disabledSources),
+    [settings.disabledSources],
+  );
+
+  const markRead = useCallback(
+    (...ids: string[]) =>
+      write((previous) => {
+        const current = previous.readIds ?? [];
+        const known = new Set(current);
+        const added = ids.filter((id) => !known.has(id));
+        if (added.length === 0) return previous;
+        // Oldest ids fall off the front once past the cap.
+        return {
+          ...previous,
+          readIds: [...current, ...added].slice(-MAX_READ_IDS),
+        };
+      }),
+    [write],
+  );
+
+  const toggleSource = useCallback(
+    (sourceId: string) =>
+      write((previous) => {
+        const current = previous.disabledSources ?? [];
+        return {
+          ...previous,
+          disabledSources: current.includes(sourceId)
+            ? current.filter((id) => id !== sourceId)
+            : [...current, sourceId],
+        };
+      }),
+    [write],
+  );
+
+  return {
+    settings,
+    readIds,
+    disabledSources,
+    setTheme,
+    markRead,
+    toggleSource,
+  };
 }

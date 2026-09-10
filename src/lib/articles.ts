@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import Parser from "rss-parser";
-import { type Category, type Feed, feedsFor } from "@/lib/feeds";
+// Relative with the extension so `node --test` can load this module directly.
+import { type Category, type Feed, feedsFor } from "./feeds.ts";
 
 export type Article = {
   id: string;
@@ -24,6 +25,8 @@ export const REVALIDATE_SECONDS = 1800;
 /** Tag dropped by the refresh button. */
 export const FEEDS_TAG = "feeds";
 const MAX_ARTICLES = 100;
+/** Ceiling per feed, so no single source floods a category. */
+const MAX_PER_SOURCE = 15;
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_EXCERPT = 240;
 
@@ -75,6 +78,7 @@ async function fetchFeed(feed: Feed): Promise<Article[]> {
     const date = item.isoDate ?? item.pubDate;
     const time = date ? Date.parse(date) : Number.NaN;
     if (!url || !title || Number.isNaN(time)) return [];
+    if (feed.titleMatch && !feed.titleMatch.test(title)) return [];
 
     return [
       {
@@ -91,26 +95,44 @@ async function fetchFeed(feed: Feed): Promise<Article[]> {
   });
 }
 
+/**
+ * Dedupes by URL, sorts newest first, then caps each feed before capping the
+ * whole list: without the per feed cap one chatty changelog takes most of the
+ * slots and quieter sources never show up.
+ */
+export function selectArticles(all: Article[]): Article[] {
+  const byUrl = new Map<string, Article>();
+  for (const article of all) {
+    if (!byUrl.has(article.url)) byUrl.set(article.url, article);
+  }
+
+  const sorted = [...byUrl.values()].sort((a, b) =>
+    b.publishedAt.localeCompare(a.publishedAt),
+  );
+
+  const perSource = new Map<string, number>();
+  const selected: Article[] = [];
+  for (const article of sorted) {
+    const used = perSource.get(article.sourceId) ?? 0;
+    if (used >= MAX_PER_SOURCE) continue;
+    perSource.set(article.sourceId, used + 1);
+    selected.push(article);
+    if (selected.length === MAX_ARTICLES) break;
+  }
+  return selected;
+}
+
 export async function getArticles(category?: Category): Promise<FeedResult> {
   const feeds = feedsFor(category);
   const results = await Promise.allSettled(feeds.map(fetchFeed));
 
-  const byUrl = new Map<string, Article>();
+  const all: Article[] = [];
   const failed: string[] = [];
 
   results.forEach((result, index) => {
-    if (result.status === "rejected") {
-      failed.push(feeds[index].name);
-      return;
-    }
-    for (const article of result.value) {
-      if (!byUrl.has(article.url)) byUrl.set(article.url, article);
-    }
+    if (result.status === "rejected") failed.push(feeds[index].name);
+    else all.push(...result.value);
   });
 
-  const articles = [...byUrl.values()]
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .slice(0, MAX_ARTICLES);
-
-  return { articles, failed };
+  return { articles: selectArticles(all), failed };
 }

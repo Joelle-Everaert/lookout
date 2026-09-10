@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { relativeTime } from "./format.ts";
+import { dayKey, dayLabel, relativeTime } from "./format.ts";
 
 const NOW = Date.parse("2026-09-10T12:00:00Z");
 const MINUTE = 60_000;
@@ -17,4 +17,17 @@ test("relativeTime renders short French labels", () => {
   assert.equal(since(DAY), "hier");
   assert.equal(since(14 * DAY), "il y a 2 sem.");
   assert.equal(since(400 * DAY), "l’an dernier");
+});
+
+test("dayKey buckets on the pinned timezone, not on UTC", () => {
+  // 22:30 UTC is already the next day in Brussels.
+  assert.equal(dayKey("2026-09-09T22:30:00Z"), "2026-09-10");
+  assert.equal(dayKey("2026-09-09T21:00:00Z"), "2026-09-09");
+});
+
+test("dayLabel names today, yesterday and older days", () => {
+  assert.equal(dayLabel("2026-09-10", NOW), "Aujourd'hui");
+  assert.equal(dayLabel("2026-09-09", NOW), "Hier");
+  assert.equal(dayLabel("2026-09-08", NOW), "mardi 8 septembre");
+  assert.equal(dayLabel("2026-09-01", NOW), "mardi 1er septembre");
 });

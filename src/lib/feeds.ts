@@ -1,11 +1,29 @@
-export type Category = "ai" | "frontend" | "backend" | "tech";
-export type Feed = { id: string; name: string; url: string; category: Category };
+export type Category = "ai" | "frontend" | "backend" | "tech" | "gaming";
+export type Feed = {
+  id: string;
+  name: string;
+  url: string;
+  category: Category;
+  /** When set, only items whose title matches are kept. Never use the g flag. */
+  titleMatch?: RegExp;
+};
+
+/**
+ * Topics worth keeping from a channel that also covers drama and hardware.
+ *
+ * ponytail: YouTube feeds carry no description, so this can only read the
+ * title. Deliberately vague titles ("It's Here.") are dropped rather than
+ * guessed, which loses a few good videos and keeps the noise out.
+ */
+const DEV_AND_AI =
+  /\b(ai|agents?|llms?|models?|gpt|codex|openai|anthropic|claude|gemini|cursor|copilot|nvidia|prompts?|tokens?|react|next\.?js|typescript|javascript|css|node|bun|deno|frameworks?|codebases?|repos?|prs?|git|terminals?|clis?|editors?|ide|databases?|sql|apis?|deploys?|builds?|benchmarks?|types?|libraries|library)\b/i;
 
 export const CATEGORIES: { id: Category; label: string }[] = [
   { id: "ai", label: "AI" },
   { id: "frontend", label: "Frontend" },
   { id: "backend", label: "Backend" },
   { id: "tech", label: "Tech" },
+  { id: "gaming", label: "Jeux" },
 ];
 
 export const FEEDS: Feed[] = [
@@ -56,15 +74,9 @@ export const FEEDS: Feed[] = [
     url: "https://react.dev/rss.xml",
     category: "frontend",
   },
-  // ponytail: this feed weighs 3.5 MB (full content), over the 2 MB Next data
-  // cache limit, so it is refetched on every /frontend revalidation. If that
-  // ever hurts, cache it by hand or keep only the changelog.
-  {
-    id: "vercel",
-    name: "Vercel",
-    url: "https://vercel.com/atom",
-    category: "frontend",
-  },
+  // Vercel is deliberately absent: every feed URL it exposes serves the same
+  // 1565 entry product changelog (3.5 MB), mostly paid tier announcements. What
+  // matters here already comes through the Next.js blog.
   {
     id: "nextjs",
     name: "Next.js",
@@ -94,6 +106,15 @@ export const FEEDS: Feed[] = [
     name: "Josh Comeau",
     url: "https://www.joshwcomeau.com/rss.xml",
     category: "frontend",
+  },
+  // YouTube exposes a per-channel Atom feed. This id is Theo's channel
+  // (youtube.com/@t3dotgg), filtered down to the AI and tooling videos.
+  {
+    id: "theo",
+    name: "Theo (t3.gg)",
+    url: "https://www.youtube.com/feeds/videos.xml?channel_id=UCbRP3c757lWg9M-U7TyEkXA",
+    category: "frontend",
+    titleMatch: DEV_AND_AI,
   },
 
   // backend
@@ -152,6 +173,38 @@ export const FEEDS: Feed[] = [
     name: "GitHub Changelog",
     url: "https://github.blog/changelog/feed/",
     category: "tech",
+  },
+
+  // gaming
+  {
+    id: "push-square",
+    name: "Push Square",
+    url: "https://www.pushsquare.com/feeds/latest",
+    category: "gaming",
+  },
+  {
+    id: "nintendo-life",
+    name: "Nintendo Life",
+    url: "https://www.nintendolife.com/feeds/latest",
+    category: "gaming",
+  },
+  {
+    id: "eurogamer",
+    name: "Eurogamer",
+    url: "https://www.eurogamer.net/feed",
+    category: "gaming",
+  },
+  {
+    id: "vgc",
+    name: "VGC",
+    url: "https://www.videogameschronicle.com/feed/",
+    category: "gaming",
+  },
+  {
+    id: "gamekult",
+    name: "Gamekult",
+    url: "https://www.gamekult.com/feed.xml",
+    category: "gaming",
   },
 ];
 

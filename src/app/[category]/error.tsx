@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 export default function CategoryError({ reset }: { reset: () => void }) {
   return (
-    <div className="mx-auto w-full max-w-[45rem] px-4 py-6 md:px-8">
+    <div className="mx-auto w-full max-w-[45rem] px-4 pb-10 md:px-8">
       <EmptyState
         icon={WarningCircleIcon}
         title="Le chargement a échoué"
