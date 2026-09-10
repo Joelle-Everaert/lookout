@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Veille",
+  title: "Lookout",
   description: "Lecteur de flux pour la veille technique.",
 };
 

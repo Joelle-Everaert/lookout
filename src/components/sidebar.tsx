@@ -14,7 +14,7 @@ export function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-sidebar md:flex">
       <div className="px-4 py-6">
-        <p className="text-base font-semibold tracking-tight">Veille</p>
+        <p className="text-base font-semibold tracking-tight">Lookout</p>
         <p className="mt-0.5 font-mono text-xs text-muted-foreground">
           {feedsFor().length} sources
         </p>

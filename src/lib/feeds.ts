@@ -10,8 +10,8 @@ export const CATEGORIES: { id: Category; label: string }[] = [
 
 export const FEEDS: Feed[] = [
   // ai
-  // Anthropic ne publie aucun flux RSS (toutes les variantes de /news répondent 404).
-  // Import AI, la newsletter de Jack Clark, cofondateur d'Anthropic, sert de remplaçant.
+  // Anthropic publishes no RSS feed at all (every /news variant returns 404).
+  // Import AI, the newsletter of Anthropic cofounder Jack Clark, stands in.
   {
     id: "import-ai",
     name: "Import AI",
@@ -56,9 +56,9 @@ export const FEEDS: Feed[] = [
     url: "https://react.dev/rss.xml",
     category: "frontend",
   },
-  // ponytail: ce flux pèse 3,5 Mo (contenu complet), au-delà des 2 Mo du data
-  // cache Next, donc il est refetché à chaque revalidation de /frontend. Si ça
-  // devient gênant, le mettre en cache soi-même ou ne garder que le changelog.
+  // ponytail: this feed weighs 3.5 MB (full content), over the 2 MB Next data
+  // cache limit, so it is refetched on every /frontend revalidation. If that
+  // ever hurts, cache it by hand or keep only the changelog.
   {
     id: "vercel",
     name: "Vercel",

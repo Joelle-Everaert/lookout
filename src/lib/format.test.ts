@@ -7,11 +7,11 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** Intl insère des espaces insécables : on normalise avant de comparer. */
+/** Intl inserts non-breaking spaces, so normalise before comparing. */
 const since = (ms: number) =>
   relativeTime(new Date(NOW - ms).toISOString(), NOW).replace(/\s/g, " ");
 
-test("relativeTime rend des libellés français courts", () => {
+test("relativeTime renders short French labels", () => {
   assert.equal(since(30 * MINUTE), "il y a 30 min");
   assert.equal(since(3 * HOUR), "il y a 3 h");
   assert.equal(since(DAY), "hier");

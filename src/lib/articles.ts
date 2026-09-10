@@ -15,13 +15,13 @@ export type Article = {
 
 export type FeedResult = {
   articles: Article[];
-  /** Noms des sources qui n'ont pas répondu, pour l'affichage inline. */
+  /** Names of the sources that did not answer, for the inline banner. */
   failed: string[];
 };
 
-/** 30 min de cache côté Vercel, comme les en-têtes de /api/feed. */
+/** 30 min of Vercel caching, matching the /api/feed response headers. */
 export const REVALIDATE_SECONDS = 1800;
-/** Tag purgé par le bouton refresh. */
+/** Tag dropped by the refresh button. */
 export const FEEDS_TAG = "feeds";
 const MAX_ARTICLES = 100;
 const FETCH_TIMEOUT_MS = 8000;
@@ -58,7 +58,7 @@ async function fetchFeed(feed: Feed): Promise<Article[]> {
     next: { revalidate: REVALIDATE_SECONDS, tags: [FEEDS_TAG] },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: {
-      "user-agent": "Veille/1.0 (lecteur RSS personnel)",
+      "user-agent": "Lookout/1.0 (personal RSS reader)",
       accept:
         "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
     },

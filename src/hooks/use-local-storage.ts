@@ -3,7 +3,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 const listeners = new Set<() => void>();
-/** Mémoïse le parse par clé : getSnapshot doit rendre une référence stable. */
+/** Memoises the parse per key: getSnapshot must return a stable reference. */
 const cache = new Map<string, { raw: string | null; parsed: unknown }>();
 
 function read<T>(key: string, fallback: T): T {
@@ -21,7 +21,7 @@ function read<T>(key: string, fallback: T): T {
     try {
       parsed = JSON.parse(raw) as T;
     } catch {
-      // Entrée illisible : on reste sur la valeur par défaut.
+      // Unreadable entry: keep the default value.
     }
   }
   cache.set(key, { raw, parsed });
@@ -38,8 +38,8 @@ function subscribe(onChange: () => void) {
 }
 
 /**
- * localStorage typé, branché sur useSyncExternalStore : rend `initialValue` au
- * rendu serveur puis la valeur stockée après l'hydratation, sans flash.
+ * Typed localStorage on top of useSyncExternalStore: returns `initialValue`
+ * during server render, then the stored value after hydration, with no flash.
  */
 export function useLocalStorage<T>(key: string, initialValue: T) {
   const value = useSyncExternalStore(
@@ -58,7 +58,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       try {
         window.localStorage.setItem(key, raw);
       } catch {
-        // Quota plein ou stockage refusé : l'état ne survit pas au rechargement.
+        // Quota full or storage denied: the state will not survive a reload.
       }
       for (const listener of listeners) listener();
     },

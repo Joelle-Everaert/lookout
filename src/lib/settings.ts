@@ -6,7 +6,7 @@ export type Settings = {
   theme: Theme;
 };
 
-export const SETTINGS_KEY = "veille.settings";
+export const SETTINGS_KEY = "lookout.settings";
 
 export const DEFAULT_SETTINGS: Settings = {
   readIds: [],
@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
 };
 
-/** On ne garde que les 1000 derniers articles lus. */
+/** Only the 1000 most recently read articles are kept. */
 export const MAX_READ_IDS = 1000;
 
 export function prefersDark(theme: Theme): boolean {
@@ -29,7 +29,7 @@ export function applyTheme(theme: Theme): void {
 }
 
 /**
- * Exécuté en bloquant avant le premier paint pour éviter le flash de thème.
- * Doit rester en ES5 et sans dépendance.
+ * Runs blocking before the first paint to avoid a theme flash.
+ * Must stay ES5 and dependency free.
  */
 export const THEME_SCRIPT = `try{var s=JSON.parse(localStorage.getItem("${SETTINGS_KEY}")||"{}");var t=s.theme||"${DEFAULT_SETTINGS.theme}";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){document.documentElement.classList.add("dark")}`;
