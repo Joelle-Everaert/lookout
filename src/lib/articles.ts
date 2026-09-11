@@ -10,6 +10,7 @@ import {
   feedsFor,
 } from "./feeds.ts";
 import { dayKey, dayKeyBefore } from "./format.ts";
+import { feedThumbnail, type MediaFields, scrapeThumbnail } from "./thumbnail.ts";
 
 export type Article = {
   id: string;
@@ -21,6 +22,7 @@ export type Article = {
   cadence: Cadence;
   publishedAt: string;
   excerpt?: string;
+  thumbnail?: string;
 };
 
 export type FeedResult = {
@@ -39,7 +41,9 @@ const SELECTION_WINDOW_DAYS = 4;
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_EXCERPT = 240;
 
-const parser = new Parser();
+const parser = new Parser<Record<string, never>, MediaFields>({
+  customFields: { item: ["media:content", "media:thumbnail"] },
+});
 
 const ENTITIES: Record<string, string> = {
   "&amp;": "&",
@@ -117,6 +121,7 @@ async function fetchFeed(feed: Feed): Promise<Article[]> {
         cadence: feed.cadence,
         publishedAt: new Date(time).toISOString(),
         excerpt: toExcerpt(item.contentSnippet ?? item.content),
+        thumbnail: feedThumbnail(item),
       },
     ];
   });
@@ -174,5 +179,17 @@ export async function getArticles(category?: Category): Promise<FeedResult> {
     else all.push(...result.value);
   });
 
-  return { articles: selectArticles(all), failed };
+  const selected = selectArticles(all);
+  // Only the articles that actually made the cut are worth the extra
+  // request; run them in parallel so the slowest site sets the added delay,
+  // not the sum of them.
+  const articles = await Promise.all(
+    selected.map(async (article) =>
+      article.thumbnail
+        ? article
+        : { ...article, thumbnail: await scrapeThumbnail(article.url) },
+    ),
+  );
+
+  return { articles, failed };
 }

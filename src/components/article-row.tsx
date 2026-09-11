@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRightIcon, TagIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { Article } from "@/lib/articles";
 import { clockTime, monogram, relativeTime } from "@/lib/format";
@@ -19,6 +20,12 @@ export function ArticleRow({
   onRead: (id: string) => void;
   onUnread: (id: string) => void;
 }) {
+  // Feeds ship broken and hotlink-blocked image URLs often enough that a
+  // plain <img> isn't safe to trust; fall back to the monogram plate rather
+  // than let the browser show its own broken-image glyph.
+  const [broken, setBroken] = useState(false);
+  const showImage = article.thumbnail !== undefined && !broken;
+
   return (
     // The link is stretched over the whole card rather than wrapping it, so the
     // read toggle can be a real button instead of a control nested in an <a>.
@@ -30,7 +37,21 @@ export function ArticleRow({
         aria-hidden
         className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-[image:var(--thumb)] text-base font-medium tracking-tight text-primary sm:text-xl"
       >
-        {monogram(article.source)}
+        {showImage ? (
+          // Arbitrary external hosts from ~20 unrelated RSS feeds: not a set
+          // next/image's remotePatterns allowlist could ever enumerate.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={article.thumbnail}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setBroken(true)}
+            className="size-full object-cover"
+          />
+        ) : (
+          monogram(article.source)
+        )}
       </span>
 
       <div className="flex min-w-0 flex-col gap-1.5">

@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/lib/thumbnail.ts"
+        ],
+        "createdAt": "2026-09-11T15:19:40.220Z",
+        "reason": "regex literal matching <img src> in RSS HTML text, not a rendered <img> element"
+      }
+    ]
+  }
+}
