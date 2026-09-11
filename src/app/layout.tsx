@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { Sidebar } from "@/components/sidebar";
 import { THEME_SCRIPT } from "@/lib/settings";
+import { workspace } from "@/workspaces";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Lookout", template: "%s · Lookout" },
+  title: { default: workspace.name, template: `%s · ${workspace.name}` },
   description: "Lecteur de flux pour la veille technique.",
 };
 

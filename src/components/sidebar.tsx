@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { useSettings } from "@/hooks/use-settings";
 import { useUnreadCounts } from "@/hooks/use-unread-counts";
 import { feedsFor, isCategory } from "@/lib/feeds";
+import { workspace } from "@/workspaces";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -32,7 +33,7 @@ export function Sidebar() {
             logotype rather than a caption next to the icon, so it can carry
             the icon's new size instead of being outweighed by it. */}
         <span className="text-2xl font-medium tracking-[-0.02em]">
-          Lookout
+          {workspace.name}
         </span>
       </div>
 
