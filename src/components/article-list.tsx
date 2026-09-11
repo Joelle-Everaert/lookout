@@ -159,6 +159,9 @@ export function ArticleList({
             <span className="sr-only">Retirer le filtre</span>
           </Link>
         ) : null}
+        {/* "Tout marquer comme lu" shortens under sm rather than dropping to
+            an icon alone: an icon-only button read as unlabelled, the
+            counter plus both buttons just needed the longer form to give way. */}
         <div className="ml-auto flex items-center gap-1">
           {undoable.length > 0 ? (
             <Button variant="ghost" size="sm" onClick={undoBulk}>
@@ -173,7 +176,8 @@ export function ArticleList({
             onClick={markAllRead}
           >
             <ChecksIcon aria-hidden />
-            Tout marquer comme lu
+            <span className="sm:hidden">Tout lu</span>
+            <span className="hidden sm:inline">Tout marquer comme lu</span>
           </Button>
         </div>
       </div>
