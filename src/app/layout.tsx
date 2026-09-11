@@ -45,10 +45,15 @@ export const metadata: Metadata = {
   title: { default: workspace.name, template: `%s · ${workspace.name}` },
   description: workspace.description,
   appleWebApp: {
+    // Emits `mobile-web-app-capable`, which is what gates the launch screen
+    // lookup on the WebKit side. Next never emits Apple's own older spelling
+    // of it, and iOS went looking for that one, so it goes in by hand below.
+    capable: true,
     // Without this the home screen label would be the full <title>.
     title: workspace.name,
     startupImage: APPLE_SPLASH,
   },
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {
