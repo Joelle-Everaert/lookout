@@ -167,19 +167,19 @@ export function ArticleList({
 
   return (
     <>
-      <div className="flex items-center gap-2 pt-3">
+      <div className="flex flex-wrap items-center gap-2 pt-4">
         <p
           role="status"
           aria-live="polite"
           className="font-mono text-xs text-muted-foreground"
         >
-          {unread.length} non lu{unread.length > 1 ? "s" : ""} sur{" "}
-          {visible.length}
+          <span className="text-foreground">{unread.length}</span> non lu
+          {unread.length > 1 ? "s" : ""} sur {visible.length}
         </p>
         {focused ? (
           <Link
             href={`/${category}`}
-            className="inline-flex items-center gap-1 rounded-4xl border border-border px-2 py-0.5 text-xs text-muted-foreground transition-colors duration-200 ease-fluid hover:border-input hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+            className="inline-flex items-center gap-1 rounded-4xl border border-primary/50 px-2 py-0.5 text-xs text-primary transition-colors duration-200 ease-fluid hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
           >
             <FunnelIcon className="size-3" aria-hidden />
             <span className="max-w-32 truncate">{focused.name}</span>
@@ -219,28 +219,30 @@ export function ArticleList({
         </p>
       ) : null}
 
-      {/* -mx-2 lines the row text up with the page title while letting the
-          hover background bleed into the gutter. */}
+      {/* -mx-3 lines the group header up with the page title while letting the
+          card's hover surface bleed into the gutter. */}
       {groupByDay(visible).map((group) => (
-        <section key={group.key} className="-mx-2 mt-5 first:mt-3">
-          <div className="flex items-center gap-3 px-2">
+        <section key={group.key} className="-mx-3 mt-6 first:mt-4">
+          <div className="flex items-center gap-3 px-3">
             <h2
               suppressHydrationWarning
-              className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+              className="font-mono text-[0.6875rem] tracking-[0.1em] text-muted-foreground uppercase"
             >
               {dayLabel(group.key)}
               <span className="sr-only"> ({group.articles.length} articles)</span>
             </h2>
-            <span className="h-px flex-1 bg-border" aria-hidden />
+            <span className="rule-fade flex-1" aria-hidden />
             <span
               aria-hidden
-              className="font-mono text-xs text-muted-foreground"
+              className="font-mono text-[0.6875rem] text-muted-foreground"
             >
               {group.articles.length}
             </span>
           </div>
 
-          <ul className="mt-1 divide-y divide-border/60">
+          {/* No dividers: each card paints its own surface on hover, and a rule
+              between them would cut through it. */}
+          <ul className="mt-1.5 flex flex-col gap-0.5">
             {group.articles.map((article) => (
               <ArticleRow
                 key={article.id}

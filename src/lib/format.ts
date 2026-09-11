@@ -88,3 +88,23 @@ export function dayLabel(key: string, now: number = Date.now()): string {
   const label = DAY_LABEL.format(new Date(`${key}T12:00:00Z`));
   return key.endsWith("-01") ? label.replace(/\b1\b/, "1er") : label;
 }
+
+/**
+ * Two letters standing in for a source, on the tile where an image would go if
+ * any of these feeds shipped one.
+ *
+ * A leading aggregator prefix goes first ("HN · AI" is an AI feed, not another
+ * HN), then the initials of the first two real words. Words under three
+ * letters are skipped so "PyCoder's Weekly" reads PW rather than PS. Two
+ * sources can land on the same pair; the tile sits next to the full name, so
+ * it marks the row rather than identifying it.
+ */
+export function monogram(source: string): string {
+  const name = source.replace(/^(r\/|.{1,12}\s·\s)/, "");
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 3);
+  const letters =
+    words.length >= 2
+      ? words[0][0] + words[1][0]
+      : name.replace(/[^\p{L}\p{N}]/gu, "");
+  return letters.slice(0, 2).toUpperCase();
+}

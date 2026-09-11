@@ -16,7 +16,7 @@ export function EmptyState({
 }) {
   return (
     <div className="mt-6 flex flex-col items-center rounded-2xl border border-border bg-card px-6 py-16 text-center">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+      <span className="flex size-11 items-center justify-center rounded-full border border-border text-primary">
         <IconComponent className="size-5" aria-hidden />
       </span>
       <h2 className="mt-4 text-base font-medium">{title}</h2>

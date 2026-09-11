@@ -15,30 +15,33 @@ const ROWS = [
 export function ArticleListSkeleton() {
   return (
     <div aria-hidden>
-      <div className="flex items-center gap-3 pt-3">
+      <div className="flex items-center gap-3 pt-4">
         <Skeleton className="h-3 w-28" />
         <Skeleton className="ml-auto h-7 w-40 rounded-lg" />
       </div>
 
-      <section className="-mx-2 mt-3">
-        <div className="flex items-center gap-3 px-2">
+      <section className="-mx-3 mt-4">
+        <div className="flex items-center gap-3 px-3">
           <Skeleton className="h-3 w-24" />
-          <span className="h-px flex-1 bg-border" />
+          <span className="rule-fade flex-1" />
         </div>
 
-        <ul className="mt-1 divide-y divide-border/60">
+        <ul className="mt-1.5 flex flex-col gap-0.5">
           {ROWS.map((row) => (
             <li
               key={row.title + row.excerpt}
-              className="grid grid-cols-[auto_1fr_auto] items-start gap-x-2.5 py-3 pr-3 pl-2"
+              className="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 px-3 py-3.5 sm:grid-cols-[6rem_minmax(0,1fr)]"
             >
-              <span className="mt-2 size-1.5 rounded-full bg-input" />
-              <div className="min-w-0">
-                <Skeleton className="h-5 w-20 rounded-4xl" />
-                <Skeleton className={`mt-2 h-4 ${row.title}`} />
-                <Skeleton className={`mt-2.5 h-3 ${row.excerpt}`} />
+              <Skeleton className="aspect-[4/3] rounded-lg" />
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="size-1.5 shrink-0 rounded-full bg-input" />
+                  <Skeleton className="h-5 w-20 rounded-4xl" />
+                  <Skeleton className="ml-auto h-3 w-12" />
+                </div>
+                <Skeleton className={`h-4 ${row.title}`} />
+                <Skeleton className={`h-3 ${row.excerpt}`} />
               </div>
-              <Skeleton className="mt-0.5 h-3 w-12" />
             </li>
           ))}
         </ul>

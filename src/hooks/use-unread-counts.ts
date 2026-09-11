@@ -7,6 +7,13 @@ import { CATEGORIES, type Category } from "@/lib/feeds";
 type Entry = { id: string; sourceId: string };
 type Index = Partial<Record<Category, Entry[]>>;
 
+export type UnreadCounts = {
+  /** Absent while the index is still loading, never zero-by-default. */
+  categories: Partial<Record<Category, number>>;
+  /** Keyed by feed id, for the sidebar's source list. */
+  sources: Record<string, number>;
+};
+
 /**
  * Article ids per category, fetched once after hydration so the sidebar can
  * show real unread counts instead of a fixed number of feeds.
@@ -18,7 +25,7 @@ type Index = Partial<Record<Category, Entry[]>>;
  * cache the pages use. Move it to a single endpoint if the feed list grows
  * enough for the request count to matter.
  */
-export function useUnreadCounts(): Partial<Record<Category, number>> {
+export function useUnreadCounts(): UnreadCounts {
   const { readIds, disabledSources } = useSettings();
   const [index, setIndex] = useState<Index>({});
 
@@ -43,13 +50,18 @@ export function useUnreadCounts(): Partial<Record<Category, number>> {
     return () => controller.abort();
   }, []);
 
-  const counts: Partial<Record<Category, number>> = {};
+  const categories: Partial<Record<Category, number>> = {};
+  const sources: Record<string, number> = {};
   for (const { id } of CATEGORIES) {
     const entries = index[id];
     if (entries === undefined) continue;
-    counts[id] = entries.filter(
+    const live = entries.filter(
       (entry) => !readIds.has(entry.id) && !disabledSources.has(entry.sourceId),
-    ).length;
+    );
+    categories[id] = live.length;
+    for (const entry of live) {
+      sources[entry.sourceId] = (sources[entry.sourceId] ?? 0) + 1;
+    }
   }
-  return counts;
+  return { categories, sources };
 }

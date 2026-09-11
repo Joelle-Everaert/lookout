@@ -4,6 +4,7 @@ import { BinocularsIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS } from "@/components/nav-items";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useSettings } from "@/hooks/use-settings";
 import { useUnreadCounts } from "@/hooks/use-unread-counts";
 import { feedsFor, isCategory } from "@/lib/feeds";
@@ -11,77 +12,85 @@ import { feedsFor, isCategory } from "@/lib/feeds";
 export function Sidebar() {
   const pathname = usePathname();
   const { disabledSources } = useSettings();
-  const unread = useUnreadCounts();
+  const { categories, sources: sourceUnread } = useUnreadCounts();
   // /frontend/react gives the category then the focused source.
   const [, segment = "", activeSource = ""] = pathname.split("/");
   const sources = isCategory(segment) ? feedsFor(segment) : [];
+  const counted = Object.values(categories);
+  const total = counted.reduce((sum, count) => sum + count, 0);
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-sidebar md:flex">
-      <div className="flex items-center gap-2 px-4 py-6">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
-          <BinocularsIcon className="size-4" aria-hidden />
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 border-r border-border bg-sidebar px-3 py-5 md:flex">
+      <div className="flex items-center gap-2.5 px-2">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-card text-primary ring-1 ring-border">
+          <BinocularsIcon className="size-4.5" aria-hidden />
         </span>
-        <span className="min-w-0">
-          <span className="block text-base leading-tight font-semibold tracking-tight">
+        <span className="min-w-0 leading-tight">
+          <span className="block text-[0.9375rem] font-medium tracking-tight">
             Lookout
           </span>
-          <span className="block font-mono text-xs text-muted-foreground">
+          {/* The unread half only appears once the counts land, so the line
+              never reads as "0 non lus" while it is still loading. */}
+          <span className="block font-mono text-[0.6875rem] text-muted-foreground">
             {feedsFor().length} sources
+            {counted.length > 0 ? ` · ${total} non lus` : null}
           </span>
         </span>
       </div>
 
-      <nav className="flex flex-col gap-0.5 px-2" aria-label="Catégories">
-        {NAV_ITEMS.map(({ href, label, icon: IconComponent, category }) => {
-          // Stays lit on /frontend/react too.
-          const active = pathname === href || pathname.startsWith(`${href}/`);
-          const count = category === undefined ? undefined : unread[category];
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className="group flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px aria-[current=page]:bg-accent aria-[current=page]:text-foreground"
-            >
-              <IconComponent
-                className="size-4"
-                weight={active ? "fill" : "regular"}
-                aria-hidden
-              />
-              {label}
-              {/* Absent until the counts land, so the slot never shows a number
-                  that means something other than "unread". */}
-              {count === undefined || count === 0 ? null : (
-                <span className="ml-auto font-mono text-xs text-muted-foreground">
-                  {count}
-                  <span className="sr-only"> non lus</span>
-                </span>
-              )}
-            </Link>
-          );
-        })}
+      <nav className="flex flex-col gap-0.5" aria-label="Catégories">
+        {NAV_ITEMS.filter((item) => item.category !== undefined).map(
+          ({ href, label, icon: IconComponent, category }) => {
+            // Stays lit on /frontend/react too.
+            const active = pathname === href || pathname.startsWith(`${href}/`);
+            const count = category === undefined ? undefined : categories[category];
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className="group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-border"
+              >
+                <IconComponent
+                  className="size-4.5 shrink-0 text-muted-foreground transition-colors duration-200 ease-fluid group-hover:text-foreground group-aria-[current=page]:text-primary"
+                  weight={active ? "fill" : "regular"}
+                  aria-hidden
+                />
+                {label}
+                {/* Absent until the counts land, so the slot never shows a number
+                    that means something other than "unread". */}
+                {count === undefined || count === 0 ? null : (
+                  <span className="ml-auto font-mono text-xs text-muted-foreground">
+                    {count}
+                    <span className="sr-only"> non lus</span>
+                  </span>
+                )}
+              </Link>
+            );
+          },
+        )}
       </nav>
 
       {sources.length > 0 && (
-        <div className="mt-6 min-h-0 flex-1 overflow-y-auto px-4 pb-6">
-          <p className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <p className="px-2.5 font-mono text-[0.625rem] tracking-[0.1em] text-muted-foreground uppercase">
             Sources
           </p>
-          <ul className="mt-1 flex flex-col gap-0.5">
+          <ul className="mt-1.5 flex flex-col gap-0.5">
             {sources.map((feed) => {
               const off = disabledSources.has(feed.id);
               const active = activeSource === feed.id;
+              const count = sourceUnread[feed.id];
 
               // A disabled source has nothing to filter on, so it stays inert.
               if (off) {
                 return (
                   <li
                     key={feed.id}
-                    className="flex items-center gap-2 px-1.5 py-1 text-sm text-muted-foreground"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 text-[0.8125rem] text-muted-foreground"
                   >
                     <span
-                      className="size-1 shrink-0 rounded-full bg-input"
+                      className="size-1.5 shrink-0 rounded-full ring-1 ring-input ring-inset"
                       aria-hidden
                     />
                     <span className="truncate line-through">{feed.name}</span>
@@ -96,13 +105,34 @@ export function Sidebar() {
                     // Clicking the active source clears the filter.
                     href={active ? `/${segment}` : `/${segment}/${feed.id}`}
                     aria-current={active ? "true" : undefined}
-                    className="-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none aria-[current=true]:bg-accent aria-[current=true]:text-foreground"
+                    className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[0.8125rem] text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none aria-[current=true]:bg-card aria-[current=true]:text-foreground"
+                    aria-label={
+                      count === undefined
+                        ? feed.name
+                        : `${feed.name}, ${count} non lus`
+                    }
                   >
+                    {/* Filled means "has unread", hollow means caught up. The
+                        dot doubles as the filter's selected marker via color. */}
                     <span
-                      className={`size-1 shrink-0 rounded-full ${active ? "bg-foreground" : "bg-input"}`}
+                      className={`size-1.5 shrink-0 rounded-full ${
+                        count === undefined || count === 0
+                          ? "ring-1 ring-input ring-inset"
+                          : active
+                            ? "bg-primary"
+                            : "bg-muted-foreground"
+                      }`}
                       aria-hidden
                     />
                     <span className="truncate">{feed.name}</span>
+                    {count === undefined || count === 0 ? null : (
+                      <span
+                        aria-hidden
+                        className="ml-auto font-mono text-[0.6875rem] text-muted-foreground"
+                      >
+                        {count}
+                      </span>
+                    )}
                   </Link>
                 </li>
               );
@@ -110,6 +140,24 @@ export function Sidebar() {
           </ul>
         </div>
       )}
+
+      <div className="mt-auto flex flex-col gap-2">
+        <span className="rule-fade" aria-hidden />
+        {NAV_ITEMS.filter((item) => item.category === undefined).map(
+          ({ href, label, icon: IconComponent }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={pathname === href ? "page" : undefined}
+              className="group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[0.8125rem] text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px aria-[current=page]:bg-card aria-[current=page]:text-foreground"
+            >
+              <IconComponent className="size-4.5 shrink-0" aria-hidden />
+              {label}
+            </Link>
+          ),
+        )}
+        <ThemeToggle className="w-full" />
+      </div>
     </aside>
   );
 }

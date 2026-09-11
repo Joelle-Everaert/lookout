@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clockTime, dayKey, dayLabel, isToday, relativeTime } from "./format.ts";
+import {
+  clockTime,
+  dayKey,
+  dayLabel,
+  isToday,
+  monogram,
+  relativeTime,
+} from "./format.ts";
 
 const NOW = Date.parse("2026-09-10T12:00:00Z");
 const MINUTE = 60_000;
@@ -43,4 +50,21 @@ test("dayLabel names today, yesterday and older days", () => {
   assert.equal(dayLabel("2026-09-09", NOW), "Hier");
   assert.equal(dayLabel("2026-09-08", NOW), "mardi 8 septembre");
   assert.equal(dayLabel("2026-09-01", NOW), "mardi 1er septembre");
+});
+
+test("monogram drops the aggregator prefix and takes two initials", () => {
+  // The prefix names the aggregator, not the feed: "HN · AI" is the AI one.
+  assert.equal(monogram("HN · AI"), "AI");
+  assert.equal(monogram("Lobsters · AI"), "AI");
+  assert.equal(monogram("HN · 150+"), "15");
+  assert.equal(monogram("r/LocalLLaMA"), "LO");
+  // Initials of the first two words of three letters or more.
+  assert.equal(monogram("The Verge"), "TV");
+  assert.equal(monogram("Krebs on Security"), "KS");
+  assert.equal(monogram("PyCoder's Weekly"), "PW");
+  assert.equal(monogram("This Week in React"), "TW");
+  // One usable word falls back to its own first two letters.
+  assert.equal(monogram("Node.js"), "NO");
+  assert.equal(monogram("Eurogamer"), "EU");
+  assert.equal(monogram("VGC"), "VG");
 });

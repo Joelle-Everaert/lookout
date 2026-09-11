@@ -3,7 +3,7 @@
 import { ArrowUpRightIcon, TagIcon } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import type { Article } from "@/lib/articles";
-import { clockTime, relativeTime } from "@/lib/format";
+import { clockTime, monogram, relativeTime } from "@/lib/format";
 
 export function ArticleRow({
   article,
@@ -20,47 +20,73 @@ export function ArticleRow({
   onUnread: (id: string) => void;
 }) {
   return (
-    // The link is stretched over the whole row rather than wrapping it, so the
+    // The link is stretched over the whole card rather than wrapping it, so the
     // read toggle can be a real button instead of a control nested in an <a>.
-    <li className="group relative grid grid-cols-[auto_1fr_auto] items-start gap-x-2.5 rounded-xl py-3 pr-3 pl-2 transition-colors duration-200 ease-fluid hover:bg-muted/50 focus-within:bg-muted/50">
-      <button
-        type="button"
-        aria-pressed={!read}
-        onClick={() => (read ? onUnread(article.id) : onRead(article.id))}
-        // before: widens the 6px dot to a 26px target without moving the grid.
-        className="relative z-10 mt-2 flex size-1.5 items-center justify-center rounded-full before:absolute before:-inset-2.5 before:rounded-full focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+    <li
+      style={read ? { opacity: "var(--read-opacity)" } : undefined}
+      className="group relative grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 rounded-xl px-3 py-3.5 transition-[background-color,box-shadow] duration-200 ease-fluid focus-within:bg-card focus-within:ring-1 focus-within:ring-border hover:bg-card hover:ring-1 hover:ring-border sm:grid-cols-[6rem_minmax(0,1fr)]"
+    >
+      <span
+        aria-hidden
+        className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-[image:var(--thumb)] text-base font-medium tracking-tight text-primary sm:text-xl"
       >
-        <span
-          className={`size-1.5 rounded-full ${read ? "border border-input" : "bg-foreground"}`}
-          aria-hidden
-        />
-        <span className="sr-only">
-          {read ? "Marquer comme non lu" : "Marquer comme lu"}
-        </span>
-      </button>
+        {monogram(article.source)}
+      </span>
 
-      <div className="min-w-0">
-        {/* Releases are things to act on, so they read louder than reading
-            material. */}
-        {article.cadence === "release" ? (
-          <Badge
-            variant="secondary"
-            className="max-w-full bg-release/10 font-normal text-release"
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={!read}
+            onClick={() => (read ? onUnread(article.id) : onRead(article.id))}
+            // before: widens the 6px dot to a 26px target without moving the row.
+            className="relative z-10 flex size-1.5 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-2.5 before:rounded-full focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <TagIcon aria-hidden />
-            <span className="truncate">{article.source}</span>
-          </Badge>
-        ) : (
-          <Badge
-            variant="outline"
-            className="max-w-full truncate border-border/70 font-normal text-muted-foreground transition-colors duration-200 ease-fluid group-hover:border-input group-hover:text-foreground"
+            <span
+              className={`size-1.5 rounded-full ${read ? "ring-1 ring-input ring-inset" : "bg-primary"}`}
+              aria-hidden
+            />
+            <span className="sr-only">
+              {read ? "Marquer comme non lu" : "Marquer comme lu"}
+            </span>
+          </button>
+
+          {/* Releases are things to act on, so they read louder than reading
+              material. */}
+          {article.cadence === "release" ? (
+            <Badge
+              variant="secondary"
+              className="min-w-0 bg-release/10 font-normal text-release"
+            >
+              <TagIcon aria-hidden />
+              <span className="truncate">{article.source}</span>
+            </Badge>
+          ) : (
+            <Badge
+              variant="secondary"
+              className="min-w-0 truncate bg-accent font-normal text-muted-foreground transition-colors duration-200 ease-fluid group-hover:text-foreground"
+            >
+              {article.source}
+            </Badge>
+          )}
+
+          <time
+            dateTime={article.publishedAt}
+            suppressHydrationWarning
+            className="ml-auto flex items-center gap-1.5 font-mono text-xs whitespace-nowrap text-muted-foreground"
           >
-            {article.source}
-          </Badge>
-        )}
+            {absoluteTime
+              ? clockTime(article.publishedAt)
+              : relativeTime(article.publishedAt)}
+            <ArrowUpRightIcon
+              className="size-3.5 opacity-0 transition-opacity duration-200 ease-fluid group-hover:opacity-100 group-focus-within:opacity-100"
+              aria-hidden
+            />
+          </time>
+        </div>
 
         <h3
-          className={`mt-1.5 text-base leading-snug font-medium text-pretty ${read ? "text-muted-foreground" : ""}`}
+          className={`text-base leading-snug font-medium tracking-[-0.01em] text-pretty ${read ? "text-muted-foreground" : ""}`}
         >
           <a
             href={article.url}
@@ -75,27 +101,11 @@ export function ArticleRow({
         </h3>
 
         {article.excerpt ? (
-          <p className="mt-1 truncate text-sm text-muted-foreground">
+          <p className="line-clamp-2 text-[0.8125rem] leading-relaxed text-muted-foreground">
             {article.excerpt}
           </p>
         ) : null}
       </div>
-
-      <span className="flex items-center gap-1.5 pt-0.5">
-        <time
-          dateTime={article.publishedAt}
-          suppressHydrationWarning
-          className="font-mono text-xs whitespace-nowrap text-muted-foreground"
-        >
-          {absoluteTime
-            ? clockTime(article.publishedAt)
-            : relativeTime(article.publishedAt)}
-        </time>
-        <ArrowUpRightIcon
-          className="size-3.5 text-muted-foreground opacity-0 transition-opacity duration-200 ease-fluid group-hover:opacity-100 group-focus-within:opacity-100"
-          aria-hidden
-        />
-      </span>
     </li>
   );
 }

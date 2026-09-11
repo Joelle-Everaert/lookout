@@ -40,9 +40,9 @@ export function CategoryView({
   const feeds = feedsFor(category);
 
   return (
-    <div className="mx-auto w-full max-w-[45rem] px-4 pb-10 md:px-8">
-      <header className="sticky top-0 z-30 -mx-4 flex items-baseline gap-3 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-xl md:-mx-8 md:px-8">
-        <h1 className="text-xl font-semibold tracking-tight">{label}</h1>
+    <div className="mx-auto w-full max-w-page px-4 pb-10 md:px-8">
+      <header className="sticky top-0 z-30 -mx-4 flex items-baseline gap-3 border-b border-border bg-background/80 px-4 py-4 backdrop-blur-xl md:-mx-8 md:px-8">
+        <h1 className="text-2xl font-medium tracking-[-0.02em]">{label}</h1>
         <p className="font-mono text-xs text-muted-foreground">
           {feeds.length} sources
         </p>
