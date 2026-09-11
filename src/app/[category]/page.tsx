@@ -13,7 +13,14 @@ export async function generateMetadata({
 }: PageProps<"/[category]">): Promise<Metadata> {
   const { category } = await params;
   const label = workspace.categories.find((c) => c.id === category)?.label;
-  return { title: label ?? "Introuvable" };
+  if (label === undefined) return { title: "Introuvable" };
+
+  // "/" redirects here (the workspace's first category), and a shared link
+  // or "Add to Home Screen" preview follows that redirect and reads this
+  // page's title. `absolute` skips the "%s · <name>" template so the app's
+  // own entry point reads as "Lookout", not "AI · Lookout".
+  const isDefaultCategory = category === workspace.categories[0]?.id;
+  return { title: isDefaultCategory ? { absolute: workspace.name } : label };
 }
 
 export default async function CategoryPage({

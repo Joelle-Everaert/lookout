@@ -45,6 +45,8 @@ export type WorkspaceCategory = { id: Category; label: string; icon: string };
 export type Workspace = {
   id: string;
   name: string;
+  /** The <meta name="description"> tag; also what a shared link preview shows. */
+  description: string;
   categories: WorkspaceCategory[];
   feeds: Feed[];
 };

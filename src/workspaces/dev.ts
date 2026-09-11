@@ -3,6 +3,7 @@ import type { Workspace } from "@/lib/feeds";
 export const dev: Workspace = {
   id: "dev",
   name: "Lookout",
+  description: "Lecteur de flux pour la veille technique.",
   categories: [
     { id: "ai", label: "AI", icon: "sparkle" },
     { id: "frontend", label: "Frontend", icon: "browser" },

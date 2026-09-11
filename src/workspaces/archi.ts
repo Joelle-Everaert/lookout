@@ -14,6 +14,7 @@ import type { Workspace } from "@/lib/feeds";
 export const archi: Workspace = {
   id: "archi",
   name: "Lookout Archi",
+  description: "Veille architecture, livres, musique et art contemporain.",
   categories: [
     { id: "architecture", label: "Architecture", icon: "buildings" },
     { id: "livres", label: "Livres", icon: "books" },

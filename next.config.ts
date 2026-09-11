@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   // is a range rather than one address: DHCP hands out a new one regularly.
   // Development only, and never consulted by `next build`.
   allowedDevOrigins: ["192.168.*.*"],
+  // `next dev` locks its build directory to one running instance, even across
+  // ports, so dev and dev:archi need separate ones to run side by side. Keyed
+  // on its own variable rather than on NEXT_PUBLIC_WORKSPACE: Vercel sets that
+  // one in production too, and a local convenience has no business moving
+  // where a production build writes its output.
+  distDir: process.env.LOOKOUT_DIST_DIR ?? ".next",
 };
 
 export default nextConfig;

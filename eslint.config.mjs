@@ -7,8 +7,11 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
+    // Default ignores of eslint-config-next, ".next/**" widened to
+    // ".next*/**": next.config.ts gives dev:archi its own distDir
+    // (.next-archi) so it can run alongside the default dev server, and any
+    // future workspace's build output should be excluded the same way.
+    ".next*/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

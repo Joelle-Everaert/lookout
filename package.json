@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3119",
+    "dev:archi": "LOOKOUT_DIST_DIR=.next-archi NEXT_PUBLIC_WORKSPACE=archi next dev -p 1303",
     "build": "next build",
     "start": "next start -p 3119",
     "lint": "eslint",

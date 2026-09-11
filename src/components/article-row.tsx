@@ -31,11 +31,14 @@ export function ArticleRow({
     // read toggle can be a real button instead of a control nested in an <a>.
     <li
       style={read ? { opacity: "var(--read-opacity)" } : undefined}
-      className="group relative grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 rounded-xl px-3 py-3.5 transition-[background-color,box-shadow] duration-200 ease-fluid focus-within:bg-card focus-within:ring-1 focus-within:ring-border hover:bg-card hover:ring-1 hover:ring-border sm:grid-cols-[6rem_minmax(0,1fr)]"
+      // items-center: the thumbnail's height comes from its own aspect-ratio,
+      // not from the row, so without this it sits pinned to the top instead
+      // of centering against the (usually taller) text block beside it.
+      className="group relative grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-4 rounded-xl px-3 py-3.5 transition-[background-color,box-shadow] duration-200 ease-fluid focus-within:bg-card focus-within:ring-1 focus-within:ring-border hover:bg-card hover:ring-1 hover:ring-border sm:grid-cols-[7rem_minmax(0,1fr)]"
     >
       <span
         aria-hidden
-        className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-[image:var(--thumb)] text-base font-medium tracking-tight text-primary sm:text-xl"
+        className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-[image:var(--thumb)] text-lg font-medium tracking-tight text-primary sm:text-xl"
       >
         {showImage ? (
           // Arbitrary external hosts from ~20 unrelated RSS feeds: not a set

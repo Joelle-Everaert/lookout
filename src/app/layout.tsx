@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: { default: workspace.name, template: `%s · ${workspace.name}` },
-  description: "Lecteur de flux pour la veille technique.",
+  description: workspace.description,
 };
 
 export const viewport: Viewport = {
