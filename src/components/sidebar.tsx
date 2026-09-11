@@ -16,25 +16,23 @@ export function Sidebar() {
   // /frontend/react gives the category then the focused source.
   const [, segment = "", activeSource = ""] = pathname.split("/");
   const sources = isCategory(segment) ? feedsFor(segment) : [];
-  const counted = Object.values(categories);
-  const total = counted.reduce((sum, count) => sum + count, 0);
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 border-r border-border bg-sidebar px-3 py-5 md:flex">
       <div className="flex items-center gap-2.5 px-2">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-card text-primary ring-1 ring-border">
-          <BinocularsIcon className="size-4.5" aria-hidden />
-        </span>
-        <span className="min-w-0 leading-tight">
-          <span className="block text-[0.9375rem] font-medium tracking-tight">
-            Lookout
-          </span>
-          {/* The unread half only appears once the counts land, so the line
-              never reads as "0 non lus" while it is still loading. */}
-          <span className="block font-mono text-[0.6875rem] text-muted-foreground">
-            {feedsFor().length} sources
-            {counted.length > 0 ? ` · ${total} non lus` : null}
-          </span>
+        {/* Solid weight, matching icon.svg and apple-icon.tsx: this is the
+            brand mark, not a nav glyph, so it gets its own fill rather than
+            the outline the rest of the sidebar uses. */}
+        <BinocularsIcon
+          className="size-8 shrink-0 text-primary"
+          weight="fill"
+          aria-hidden
+        />
+        {/* Sized to match the page h1 (text-2xl, same tracking): a proper
+            logotype rather than a caption next to the icon, so it can carry
+            the icon's new size instead of being outweighed by it. */}
+        <span className="text-2xl font-medium tracking-[-0.02em]">
+          Lookout
         </span>
       </div>
 
