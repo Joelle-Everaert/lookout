@@ -112,15 +112,15 @@ export function Sidebar() {
                         : `${feed.name}, ${count} non lus`
                     }
                   >
-                    {/* Filled means "has unread", hollow means caught up. The
-                        dot doubles as the filter's selected marker via color. */}
+                    {/* Filled accent means "has unread", hollow ring means
+                        caught up. Matches the mock and the article rows' own
+                        read/unread dot; selection is carried by the row
+                        background, not by dimming the dot. */}
                     <span
                       className={`size-1.5 shrink-0 rounded-full ${
                         count === undefined || count === 0
                           ? "ring-1 ring-input ring-inset"
-                          : active
-                            ? "bg-primary"
-                            : "bg-muted-foreground"
+                          : "bg-primary"
                       }`}
                       aria-hidden
                     />
