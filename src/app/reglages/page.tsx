@@ -1,6 +1,59 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
 import { SourceToggleList } from "@/components/source-toggle-list";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { CATEGORIES, FEEDS } from "@/lib/feeds";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getArticles } from "@/lib/articles";
+import { CATEGORIES, FEEDS, feedsFor } from "@/lib/feeds";
+
+export const metadata: Metadata = { title: "Réglages" };
+
+function Section({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-4 rounded-2xl border border-border bg-card px-4 py-2">
+      <h3 className="pt-2 font-mono text-xs tracking-wide text-muted-foreground uppercase">
+        {label}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** Fetches every feed once to tell a dead source from a quiet one. */
+async function SourceSections() {
+  const { failed } = await getArticles();
+
+  return CATEGORIES.map((category) => (
+    <Section key={category.id} label={category.label}>
+      <SourceToggleList category={category.id} failed={failed} />
+    </Section>
+  ));
+}
+
+/** Same shape as the real list, so the page does not jump when health lands. */
+function SourceSectionsSkeleton() {
+  return CATEGORIES.map((category) => (
+    <Section key={category.id} label={category.label}>
+      <ul className="divide-y divide-border/60" aria-hidden>
+        {feedsFor(category.id).map((feed) => (
+          <li key={feed.id} className="flex items-center gap-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="mt-1.5 h-3 w-44" />
+            </div>
+            <Skeleton className="h-5 w-9 rounded-4xl" />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  ));
+}
 
 export default function SettingsPage() {
   return (
@@ -8,7 +61,7 @@ export default function SettingsPage() {
       <header className="sticky top-0 z-30 -mx-4 flex items-baseline gap-3 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-xl md:-mx-8 md:px-8">
         <h1 className="text-xl font-semibold tracking-tight">Réglages</h1>
         <p className="font-mono text-xs text-muted-foreground">
-          {FEEDS.length} flux
+          {FEEDS.length} sources
         </p>
       </header>
 
@@ -30,17 +83,9 @@ export default function SettingsPage() {
         récupérée.
       </p>
 
-      {CATEGORIES.map((category) => (
-        <section
-          key={category.id}
-          className="mt-4 rounded-2xl border border-border bg-card px-4 py-2"
-        >
-          <h3 className="pt-2 font-mono text-xs tracking-wide text-muted-foreground uppercase">
-            {category.label}
-          </h3>
-          <SourceToggleList category={category.id} />
-        </section>
-      ))}
+      <Suspense fallback={<SourceSectionsSkeleton />}>
+        <SourceSections />
+      </Suspense>
     </div>
   );
 }

@@ -24,6 +24,12 @@ const DAY_LABEL = new Intl.DateTimeFormat("fr", {
   month: "long",
 });
 
+const CLOCK = new Intl.DateTimeFormat("fr", {
+  timeZone: TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
 const DIVISIONS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["second", 60],
   ["minute", 60],
@@ -46,9 +52,27 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
   return RELATIVE.format(Math.round(delta), "year");
 }
 
+/**
+ * "14:32". Used outside today's group, where the relative time only repeats
+ * the day header above it and flips format mid-group at the 24 hour mark.
+ */
+export function clockTime(iso: string): string {
+  return CLOCK.format(new Date(iso));
+}
+
 /** Sortable calendar day, e.g. "2026-09-10". Groups the list. */
 export function dayKey(value: string | number): string {
   return DAY_KEY.format(new Date(value));
+}
+
+/** The day key N days before `now`, for windowing how far back to look. */
+export function dayKeyBefore(days: number, now: number = Date.now()): string {
+  return dayKey(now - days * DAY_MS);
+}
+
+/** Whether a day key is the current day, in the pinned timezone. */
+export function isToday(key: string, now: number = Date.now()): boolean {
+  return key === dayKey(now);
 }
 
 /**

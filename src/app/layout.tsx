@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Lookout",
+  title: { default: "Lookout", template: "%s · Lookout" },
   description: "Lecteur de flux pour la veille technique.",
 };
 
@@ -35,9 +35,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-full">
+        {/* The sidebar costs 17 tab stops before the first article. */}
+        <a
+          href="#contenu"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:ring-3 focus:ring-ring focus:outline-none"
+        >
+          Aller au contenu
+        </a>
         <div className="flex min-h-dvh">
           <Sidebar />
-          <main className="min-w-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
+          <main
+            id="contenu"
+            className="min-w-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"
+          >
             {children}
           </main>
         </div>

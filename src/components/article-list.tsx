@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  ArrowCounterClockwiseIcon,
   CheckCircleIcon,
   ChecksIcon,
   FunnelIcon,
+  ProhibitIcon,
   TrayIcon,
   WarningCircleIcon,
   XIcon,
@@ -16,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/use-settings";
 import type { Article } from "@/lib/articles";
 import { type Category, feedsFor } from "@/lib/feeds";
-import { dayKey, dayLabel } from "@/lib/format";
+import { dayKey, dayLabel, isToday } from "@/lib/format";
 
 type DayGroup = { key: string; articles: Article[] };
 
@@ -41,22 +43,36 @@ export function ArticleList({
   articles: Article[];
   failed: string[];
   category: Category;
-  /** Feed id from /[category]/[source]. Ignored when that source is off. */
+  /** Feed id from /[category]/[source]. */
   focusedSource?: string;
 }) {
-  const { readIds, disabledSources, markRead } = useSettings();
+  const { readIds, disabledSources, markRead, unmarkRead } = useSettings();
   const [readShown, setReadShown] = useState(false);
+  /** Ids of the last bulk mark, so it can be taken back. */
+  const [undoable, setUndoable] = useState<string[]>([]);
 
-  const activeSources = feedsFor(category).filter(
-    (feed) => !disabledSources.has(feed.id),
-  );
-  const focused = activeSources.find((feed) => feed.id === focusedSource);
+  const feeds = feedsFor(category);
+  const activeSources = feeds.filter((feed) => !disabledSources.has(feed.id));
+  const requested = feeds.find((feed) => feed.id === focusedSource);
+  const focused =
+    requested && !disabledSources.has(requested.id) ? requested : undefined;
   const visible = articles.filter(
     (article) =>
       !disabledSources.has(article.sourceId) &&
       (focused === undefined || article.sourceId === focused.id),
   );
   const unread = visible.filter((article) => !readIds.has(article.id));
+
+  const markAllRead = () => {
+    const ids = unread.map((article) => article.id);
+    markRead(...ids);
+    setUndoable(ids);
+  };
+
+  const undoBulk = () => {
+    unmarkRead(...undoable);
+    setUndoable([]);
+  };
 
   if (activeSources.length === 0) {
     return (
@@ -68,6 +84,27 @@ export function ArticleList({
         <Button asChild variant="outline">
           <Link href="/reglages">Réactiver des sources</Link>
         </Button>
+      </EmptyState>
+    );
+  }
+
+  // The URL asks for a source that is switched off. Saying so beats silently
+  // showing the whole category under a heading that names one source.
+  if (requested && focused === undefined) {
+    return (
+      <EmptyState
+        icon={ProhibitIcon}
+        title={`${requested.name} est coupée`}
+        description="Cette source est désactivée dans les réglages, elle n'est donc plus récupérée. Réactive-la pour la filtrer à nouveau."
+      >
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button asChild variant="outline">
+            <Link href="/reglages">Ouvrir les réglages</Link>
+          </Button>
+          <Button asChild variant="ghost">
+            <Link href={`/${category}`}>Voir toute la catégorie</Link>
+          </Button>
+        </div>
       </EmptyState>
     );
   }
@@ -113,9 +150,17 @@ export function ArticleList({
             : `Les ${visible.length} articles de cette catégorie sont marqués comme lus. Le prochain rafraîchissement ramènera les nouveautés.`
         }
       >
-        <Button variant="outline" onClick={() => setReadShown(true)}>
-          Afficher les articles lus
-        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {undoable.length > 0 ? (
+            <Button variant="outline" onClick={undoBulk}>
+              <ArrowCounterClockwiseIcon aria-hidden />
+              Annuler ({undoable.length})
+            </Button>
+          ) : null}
+          <Button variant="ghost" onClick={() => setReadShown(true)}>
+            Afficher les articles lus
+          </Button>
+        </div>
       </EmptyState>
     );
   }
@@ -123,14 +168,18 @@ export function ArticleList({
   return (
     <>
       <div className="flex items-center gap-2 pt-3">
-        <p className="font-mono text-xs text-muted-foreground">
+        <p
+          role="status"
+          aria-live="polite"
+          className="font-mono text-xs text-muted-foreground"
+        >
           {unread.length} non lu{unread.length > 1 ? "s" : ""} sur{" "}
           {visible.length}
         </p>
         {focused ? (
           <Link
             href={`/${category}`}
-            className="inline-flex items-center gap-1 rounded-4xl border border-border px-2 py-0.5 text-xs text-muted-foreground transition-colors duration-200 ease-fluid hover:border-input hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-4xl border border-border px-2 py-0.5 text-xs text-muted-foreground transition-colors duration-200 ease-fluid hover:border-input hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
           >
             <FunnelIcon className="size-3" aria-hidden />
             <span className="max-w-32 truncate">{focused.name}</span>
@@ -138,16 +187,23 @@ export function ArticleList({
             <span className="sr-only">Retirer le filtre</span>
           </Link>
         ) : null}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ml-auto"
-          disabled={unread.length === 0}
-          onClick={() => markRead(...unread.map((article) => article.id))}
-        >
-          <ChecksIcon aria-hidden />
-          Tout marquer comme lu
-        </Button>
+        <div className="ml-auto flex items-center gap-1">
+          {undoable.length > 0 ? (
+            <Button variant="ghost" size="sm" onClick={undoBulk}>
+              <ArrowCounterClockwiseIcon aria-hidden />
+              Annuler ({undoable.length})
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={unread.length === 0}
+            onClick={markAllRead}
+          >
+            <ChecksIcon aria-hidden />
+            Tout marquer comme lu
+          </Button>
+        </div>
       </div>
 
       {failed.length > 0 ? (
@@ -173,9 +229,13 @@ export function ArticleList({
               className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
             >
               {dayLabel(group.key)}
+              <span className="sr-only"> ({group.articles.length} articles)</span>
             </h2>
             <span className="h-px flex-1 bg-border" aria-hidden />
-            <span className="font-mono text-xs text-muted-foreground/70">
+            <span
+              aria-hidden
+              className="font-mono text-xs text-muted-foreground"
+            >
               {group.articles.length}
             </span>
           </div>
@@ -186,7 +246,9 @@ export function ArticleList({
                 key={article.id}
                 article={article}
                 read={readIds.has(article.id)}
+                absoluteTime={!isToday(group.key)}
                 onRead={markRead}
+                onUnread={unmarkRead}
               />
             ))}
           </ul>

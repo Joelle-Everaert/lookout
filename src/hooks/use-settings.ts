@@ -61,6 +61,18 @@ export function useSettings() {
     [write],
   );
 
+  const unmarkRead = useCallback(
+    (...ids: string[]) =>
+      write((previous) => {
+        const current = previous.readIds ?? [];
+        const removing = new Set(ids);
+        const next = current.filter((id) => !removing.has(id));
+        if (next.length === current.length) return previous;
+        return { ...previous, readIds: next };
+      }),
+    [write],
+  );
+
   const toggleSource = useCallback(
     (sourceId: string) =>
       write((previous) => {
@@ -81,6 +93,7 @@ export function useSettings() {
     disabledSources,
     setTheme,
     markRead,
+    unmarkRead,
     toggleSource,
   };
 }

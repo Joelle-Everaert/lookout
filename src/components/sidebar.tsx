@@ -4,13 +4,14 @@ import { BinocularsIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS } from "@/components/nav-items";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { useSettings } from "@/hooks/use-settings";
+import { useUnreadCounts } from "@/hooks/use-unread-counts";
 import { feedsFor, isCategory } from "@/lib/feeds";
 
 export function Sidebar() {
   const pathname = usePathname();
   const { disabledSources } = useSettings();
+  const unread = useUnreadCounts();
   // /frontend/react gives the category then the focused source.
   const [, segment = "", activeSource = ""] = pathname.split("/");
   const sources = isCategory(segment) ? feedsFor(segment) : [];
@@ -26,21 +27,22 @@ export function Sidebar() {
             Lookout
           </span>
           <span className="block font-mono text-xs text-muted-foreground">
-            {feedsFor().length} flux
+            {feedsFor().length} sources
           </span>
         </span>
       </div>
 
       <nav className="flex flex-col gap-0.5 px-2" aria-label="Catégories">
-        {NAV_ITEMS.map(({ href, label, icon: IconComponent, sources: count }) => {
+        {NAV_ITEMS.map(({ href, label, icon: IconComponent, category }) => {
           // Stays lit on /frontend/react too.
           const active = pathname === href || pathname.startsWith(`${href}/`);
+          const count = category === undefined ? undefined : unread[category];
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className="group flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:translate-y-px aria-[current=page]:bg-accent aria-[current=page]:text-foreground"
+              className="group flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px aria-[current=page]:bg-accent aria-[current=page]:text-foreground"
             >
               <IconComponent
                 className="size-4"
@@ -48,9 +50,12 @@ export function Sidebar() {
                 aria-hidden
               />
               {label}
-              {count === undefined ? null : (
-                <span className="ml-auto font-mono text-xs text-muted-foreground/70 transition-colors duration-200 ease-fluid group-hover:text-muted-foreground group-aria-[current=page]:text-muted-foreground">
+              {/* Absent until the counts land, so the slot never shows a number
+                  that means something other than "unread". */}
+              {count === undefined || count === 0 ? null : (
+                <span className="ml-auto font-mono text-xs text-muted-foreground">
                   {count}
+                  <span className="sr-only"> non lus</span>
                 </span>
               )}
             </Link>
@@ -60,7 +65,7 @@ export function Sidebar() {
 
       {sources.length > 0 && (
         <div className="mt-6 min-h-0 flex-1 overflow-y-auto px-4 pb-6">
-          <p className="font-mono text-xs tracking-wide text-muted-foreground/70 uppercase">
+          <p className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
             Sources
           </p>
           <ul className="mt-1 flex flex-col gap-0.5">
@@ -73,13 +78,14 @@ export function Sidebar() {
                 return (
                   <li
                     key={feed.id}
-                    className="flex items-center gap-2 px-1.5 py-1 text-sm text-muted-foreground opacity-40"
+                    className="flex items-center gap-2 px-1.5 py-1 text-sm text-muted-foreground"
                   >
                     <span
                       className="size-1 shrink-0 rounded-full bg-input"
                       aria-hidden
                     />
                     <span className="truncate line-through">{feed.name}</span>
+                    <span className="sr-only">coupée</span>
                   </li>
                 );
               }
@@ -90,7 +96,7 @@ export function Sidebar() {
                     // Clicking the active source clears the filter.
                     href={active ? `/${segment}` : `/${segment}/${feed.id}`}
                     aria-current={active ? "true" : undefined}
-                    className="-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=true]:bg-accent aria-[current=true]:text-foreground"
+                    className="-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none aria-[current=true]:bg-accent aria-[current=true]:text-foreground"
                   >
                     <span
                       className={`size-1 shrink-0 rounded-full ${active ? "bg-foreground" : "bg-input"}`}
@@ -104,10 +110,6 @@ export function Sidebar() {
           </ul>
         </div>
       )}
-
-      <div className="mt-auto border-t border-border px-4 py-3">
-        <ThemeToggle />
-      </div>
     </aside>
   );
 }

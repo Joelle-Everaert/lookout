@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayKey, dayLabel, relativeTime } from "./format.ts";
+import { clockTime, dayKey, dayLabel, isToday, relativeTime } from "./format.ts";
 
 const NOW = Date.parse("2026-09-10T12:00:00Z");
 const MINUTE = 60_000;
@@ -23,6 +23,19 @@ test("dayKey buckets on the pinned timezone, not on UTC", () => {
   // 22:30 UTC is already the next day in Brussels.
   assert.equal(dayKey("2026-09-09T22:30:00Z"), "2026-09-10");
   assert.equal(dayKey("2026-09-09T21:00:00Z"), "2026-09-09");
+});
+
+test("clockTime reads in the pinned timezone, not in UTC", () => {
+  // Brussels runs two hours ahead of UTC in September.
+  assert.equal(clockTime("2026-09-10T12:32:00Z").replace(/\s/g, " "), "14:32");
+  assert.equal(clockTime("2026-09-09T22:30:00Z").replace(/\s/g, " "), "00:30");
+});
+
+test("isToday compares on the day key, so it follows the timezone", () => {
+  assert.equal(isToday("2026-09-10", NOW), true);
+  assert.equal(isToday("2026-09-09", NOW), false);
+  // 22:30 UTC on the 9th is already the 10th in Brussels.
+  assert.equal(isToday(dayKey("2026-09-09T22:30:00Z"), NOW), true);
 });
 
 test("dayLabel names today, yesterday and older days", () => {

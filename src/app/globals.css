@@ -19,6 +19,7 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-release: var(--release);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -62,9 +63,14 @@
   --accent: #f2f2f2;
   --accent-foreground: #181818;
   --destructive: #b4231d;
+  /* The only hue outside destructive. Reserved for release items: those are
+     acted on rather than read, and grayscale cannot carry that distinction. */
+  --release: #8a5200;
   --border: #e4e4e4;
   --input: #dcdcdc;
-  --ring: #a3a3a3;
+  /* Focus rings need 3:1 against the background they sit on. The old #a3a3a3
+     only reached 2.5:1 on white, so the ring was there and unreadable. */
+  --ring: #858585;
   --sidebar: #fafafa;
   --sidebar-foreground: #181818;
   --sidebar-primary: #181818;
@@ -72,7 +78,7 @@
   --sidebar-accent: #f2f2f2;
   --sidebar-accent-foreground: #181818;
   --sidebar-border: #e4e4e4;
-  --sidebar-ring: #a3a3a3;
+  --sidebar-ring: #858585;
 }
 
 .dark {
@@ -91,9 +97,10 @@
   --accent: #272727;
   --accent-foreground: #ededed;
   --destructive: #f0736c;
+  --release: #e8a84c;
   --border: #272727;
   --input: #313131;
-  --ring: #6b6b6b;
+  --ring: #7a7a7a;
   --sidebar: #1f1f1f;
   --sidebar-foreground: #ededed;
   --sidebar-primary: #ededed;
@@ -101,7 +108,7 @@
   --sidebar-accent: #272727;
   --sidebar-accent-foreground: #ededed;
   --sidebar-border: #272727;
-  --sidebar-ring: #6b6b6b;
+  --sidebar-ring: #7a7a7a;
 }
 
 @layer base {

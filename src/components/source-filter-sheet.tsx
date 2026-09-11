@@ -17,7 +17,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { type Category, feedsFor } from "@/lib/feeds";
 
 const ROW =
-  "-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-2.5 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=true]:bg-accent aria-[current=true]:text-foreground";
+  "-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-2.5 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none aria-[current=true]:bg-accent aria-[current=true]:text-foreground";
 
 /** Mobile counterpart of the sidebar source list: taps filter, they never mute. */
 export function SourceFilterSheet({ category }: { category: Category }) {
@@ -67,8 +67,10 @@ export function SourceFilterSheet({ category }: { category: Category }) {
                   {filtered ? null : <CheckIcon className="size-3.5" aria-hidden />}
                 </span>
                 Toutes les sources
-                <span className="ml-auto font-mono text-xs text-muted-foreground/70">
-                  {feeds.length - disabledSources.size}
+                {/* Count this category's live feeds: disabledSources spans
+                    every category, so subtracting its size overcounts. */}
+                <span className="ml-auto font-mono text-xs text-muted-foreground">
+                  {feeds.filter((feed) => !disabledSources.has(feed.id)).length}
                 </span>
               </Link>
             </SheetClose>
@@ -82,7 +84,7 @@ export function SourceFilterSheet({ category }: { category: Category }) {
               return (
                 <li
                   key={feed.id}
-                  className="flex items-center gap-2.5 px-0 py-2.5 text-sm text-muted-foreground opacity-40"
+                  className="flex items-center gap-2.5 px-0 py-2.5 text-sm text-muted-foreground"
                 >
                   <span className="size-4" aria-hidden />
                   <span className="truncate line-through">{feed.name}</span>

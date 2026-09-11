@@ -3,7 +3,7 @@ export type Category = "ai" | "frontend" | "backend" | "tech" | "gaming";
 /** How a feed publishes. Releases are actionable, the rest is reading. */
 export type Cadence = "release" | "daily" | "weekly" | "blog";
 
-/** Drives how many slots a feed may take in a category. */
+/** Drives how many items a day a feed may take in a category. */
 export type Priority = "high" | "normal" | "low";
 
 export type Feed = {
@@ -16,6 +16,12 @@ export type Feed = {
   priority?: Priority;
   /** When set, only items whose title matches are kept. Never use the g flag. */
   titleMatch?: RegExp;
+  /**
+   * Overrides the per-day cap this feed would otherwise get from `priority`,
+   * for an outlet that publishes enough to still flood a single day at the
+   * default cap.
+   */
+  dailyCap?: number;
 };
 
 export const CATEGORIES: { id: Category; label: string }[] = [
@@ -26,130 +32,62 @@ export const CATEGORIES: { id: Category; label: string }[] = [
   { id: "gaming", label: "Jeux" },
 ];
 
-/**
- * Topics worth keeping from a channel that also covers drama and hardware.
- *
- * ponytail: YouTube feeds carry no description, so this can only read the
- * title. Deliberately vague titles ("It's Here.") are dropped rather than
- * guessed, which loses a few good videos and keeps the noise out.
- */
-const DEV_AND_AI =
-  /\b(ai|agents?|llms?|models?|gpt|codex|openai|anthropic|claude|gemini|cursor|copilot|nvidia|prompts?|tokens?|react|next\.?js|typescript|javascript|css|node|bun|deno|frameworks?|codebases?|repos?|prs?|git|terminals?|clis?|editors?|ide|databases?|sql|apis?|deploys?|builds?|benchmarks?|types?|libraries|library)\b/i;
-
 export const FEEDS: Feed[] = [
   // ai
   {
-    id: "openai",
-    name: "OpenAI",
-    url: "https://openai.com/news/rss.xml",
-    category: "ai",
-    cadence: "release",
-    priority: "high",
-  },
-  {
-    id: "simonwillison",
-    name: "Simon Willison",
-    url: "https://simonwillison.net/atom/everything/",
-    category: "ai",
-    cadence: "blog",
-    priority: "high",
-  },
-  {
-    id: "huggingface",
-    name: "Hugging Face",
-    url: "https://huggingface.co/blog/feed.xml",
-    category: "ai",
-    cadence: "blog",
-  },
-  {
-    id: "deepmind",
-    name: "Google DeepMind",
-    url: "https://deepmind.google/blog/rss.xml",
-    category: "ai",
-    cadence: "blog",
-  },
-  {
-    id: "hn-llm",
-    name: "HN · LLM",
-    url: "https://hnrss.org/newest?q=LLM&points=50",
+    id: "hn-ai",
+    name: "HN · AI",
+    // Broader than a single term and a higher point floor than the rest of
+    // this file's HN feeds: everything that matters in AI passes through HN,
+    // so the query casts wide and lets the threshold do the filtering.
+    url: "https://hnrss.org/newest?q=AI+OR+LLM+OR+GPT+OR+Claude&points=100",
     category: "ai",
     cadence: "daily",
   },
-  // Anthropic publishes no RSS feed at all (every /news variant returns 404) and
-  // the alternatives need rss.app or a cron, both out of scope. Import AI, the
-  // newsletter of Anthropic cofounder Jack Clark, stands in.
   {
-    id: "import-ai",
-    name: "Import AI",
-    url: "https://importai.substack.com/feed",
+    id: "lobsters-ai",
+    name: "Lobsters · AI",
+    url: "https://lobste.rs/t/ai.rss",
     category: "ai",
-    cadence: "weekly",
+    cadence: "daily",
+  },
+  {
+    id: "r-localllama",
+    name: "r/LocalLLaMA",
+    url: "https://www.reddit.com/r/LocalLLaMA/top/.rss?t=day",
+    category: "ai",
+    cadence: "daily",
     priority: "low",
   },
 
   // frontend
   {
-    id: "react",
-    name: "React",
-    url: "https://react.dev/rss.xml",
-    category: "frontend",
-    cadence: "blog",
-    priority: "high",
-  },
-  {
-    id: "nextjs",
-    name: "Next.js",
-    url: "https://nextjs.org/feed.xml",
-    category: "frontend",
-    cadence: "release",
-    priority: "high",
-  },
-  {
-    id: "typescript",
-    name: "TypeScript",
-    url: "https://devblogs.microsoft.com/typescript/feed/",
-    category: "frontend",
-    cadence: "release",
-    priority: "high",
-  },
-  // Any GitHub repo exposes its releases at /releases.atom. These two are the
-  // stack this app is built on, so their releases are worth acting on.
-  {
-    id: "shadcn",
-    name: "shadcn/ui",
-    url: "https://github.com/shadcn-ui/ui/releases.atom",
-    category: "frontend",
-    cadence: "release",
-    priority: "high",
-  },
-  {
-    id: "tailwind",
-    name: "Tailwind CSS",
-    url: "https://github.com/tailwindlabs/tailwindcss/releases.atom",
-    category: "frontend",
-    cadence: "release",
-    priority: "high",
-  },
-  {
     id: "this-week-in-react",
     name: "This Week in React",
+    // Covers React, Next.js and TypeScript releases in one weekly roundup,
+    // which is why none of those three get their own feed here.
     url: "https://thisweekinreact.com/newsletter/rss.xml",
     category: "frontend",
     cadence: "weekly",
   },
-  // YouTube exposes a per-channel Atom feed. This id is Theo's channel
-  // (youtube.com/@t3dotgg), filtered down to the AI and tooling videos.
   {
-    id: "theo",
-    name: "Theo (t3.gg)",
-    url: "https://www.youtube.com/feeds/videos.xml?channel_id=UCbRP3c757lWg9M-U7TyEkXA",
+    id: "frontend-focus",
+    name: "Frontend Focus",
+    url: "https://frontendfoc.us/rss",
     category: "frontend",
-    cadence: "daily",
-    priority: "low",
-    titleMatch: DEV_AND_AI,
+    cadence: "weekly",
+  },
+  {
+    id: "josh-comeau",
+    name: "Josh Comeau",
+    url: "https://www.joshwcomeau.com/rss.xml",
+    category: "frontend",
+    cadence: "blog",
   },
 
   // backend
+  // These two publish only at releases, which is the signal worth acting on
+  // for a language and a runtime: a new major version, not a running commentary.
   {
     id: "nodejs",
     name: "Node.js",
@@ -166,49 +104,27 @@ export const FEEDS: Feed[] = [
     cadence: "release",
   },
   {
-    id: "postgresql",
-    name: "PostgreSQL",
-    url: "https://www.postgresql.org/news.rss",
+    id: "node-weekly",
+    name: "Node Weekly",
+    // Covers Node, Bun and Deno in one weekly roundup, which is why none of
+    // the runtimes get their own blog feed here.
+    url: "https://nodeweekly.com/rss",
     category: "backend",
-    cadence: "release",
+    cadence: "weekly",
   },
   {
-    id: "bun",
-    name: "Bun",
-    url: "https://bun.sh/rss.xml",
+    id: "pycoders-weekly",
+    name: "PyCoder's Weekly",
+    url: "https://pycoders.com/feed",
     category: "backend",
-    cadence: "blog",
+    cadence: "weekly",
   },
   {
-    id: "deno",
-    name: "Deno",
-    url: "https://deno.com/feed",
+    id: "postgres-weekly",
+    name: "Postgres Weekly",
+    url: "https://postgresweekly.com/rss",
     category: "backend",
-    cadence: "blog",
-  },
-  {
-    id: "cloudflare",
-    name: "Cloudflare",
-    url: "https://blog.cloudflare.com/rss/",
-    category: "backend",
-    cadence: "blog",
-    priority: "low",
-  },
-  {
-    id: "realpython",
-    name: "Real Python",
-    url: "https://realpython.com/atom.xml",
-    category: "backend",
-    cadence: "blog",
-    priority: "low",
-  },
-  {
-    id: "hn-backend",
-    name: "HN · backend",
-    url: "https://hnrss.org/newest?q=postgres+OR+node+OR+python&points=80",
-    category: "backend",
-    cadence: "daily",
-    priority: "low",
+    cadence: "weekly",
   },
 
   // tech
@@ -226,6 +142,8 @@ export const FEEDS: Feed[] = [
     url: "https://feeds.arstechnica.com/arstechnica/index",
     category: "tech",
     cadence: "daily",
+    // High volume outlet: without a cap its latest hour would fill the list.
+    dailyCap: 3,
   },
   {
     id: "changelog-news",
@@ -242,19 +160,19 @@ export const FEEDS: Feed[] = [
     cadence: "blog",
   },
   {
-    id: "github-changelog",
-    name: "GitHub Changelog",
-    url: "https://github.blog/changelog/feed/",
+    id: "github-blog",
+    name: "GitHub Blog",
+    url: "https://github.blog/feed/",
     category: "tech",
     cadence: "release",
   },
   {
     id: "the-verge",
     name: "The Verge",
-    url: "https://www.theverge.com/rss/tech/index.xml",
+    url: "https://www.theverge.com/rss/index.xml",
     category: "tech",
     cadence: "daily",
-    priority: "low",
+    dailyCap: 3,
   },
 
   // gaming
@@ -296,7 +214,7 @@ export const FEEDS: Feed[] = [
   },
 ];
 
-/** Slots a single feed may take in a category, by priority. */
+/** Items per day a single feed may take in a category, by priority. */
 export const PRIORITY_CAPS: Record<Priority, number> = {
   high: 15,
   normal: 10,
@@ -311,6 +229,11 @@ export function feedById(id: string): Feed | undefined {
 
 export function capFor(sourceId: string): number {
   return PRIORITY_CAPS[BY_ID.get(sourceId)?.priority ?? "normal"];
+}
+
+/** The feed's `dailyCap`, when it has one. */
+export function dailyCapFor(sourceId: string): number | undefined {
+  return BY_ID.get(sourceId)?.dailyCap;
 }
 
 export function isCategory(value: string): value is Category {

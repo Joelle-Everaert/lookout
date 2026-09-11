@@ -5,9 +5,11 @@ import {
   type Cadence,
   capFor,
   type Category,
+  dailyCapFor,
   type Feed,
   feedsFor,
 } from "./feeds.ts";
+import { dayKey, dayKeyBefore } from "./format.ts";
 
 export type Article = {
   id: string;
@@ -32,6 +34,8 @@ export const REVALIDATE_SECONDS = 1800;
 /** Tag dropped by the refresh button. */
 export const FEEDS_TAG = "feeds";
 const MAX_ARTICLES = 100;
+/** Nothing older than this many days (including today) is ever selected. */
+const SELECTION_WINDOW_DAYS = 4;
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_EXCERPT = 240;
 
@@ -47,14 +51,31 @@ const ENTITIES: Record<string, string> = {
   "&nbsp;": " ",
 };
 
-function toExcerpt(raw: string | undefined): string | undefined {
+/**
+ * hnrss puts the item's plumbing in the description ("Article URL: ...
+ * Comments URL: ... Points: 112 # Comments: 20"), which is the least readable
+ * line in the list. Keep the two numbers that carry signal, drop the URLs.
+ */
+function fromHackerNews(text: string): string | undefined {
+  if (!text.includes("Comments URL:")) return text;
+  const points = text.match(/Points:\s*(\d+)/)?.[1];
+  const comments = text.match(/#\s*Comments:\s*(\d+)/)?.[1];
+  const parts = [
+    points === undefined ? undefined : `${points} points`,
+    comments === undefined ? undefined : `${comments} commentaires`,
+  ].filter((part) => part !== undefined);
+  return parts.length > 0 ? parts.join(" · ") : undefined;
+}
+
+export function toExcerpt(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
   const text = raw
     .replace(/<[^>]*>/g, " ")
     .replace(/&[a-z#0-9]+;/gi, (entity) => ENTITIES[entity.toLowerCase()] ?? " ")
     .replace(/\s+/g, " ")
     .trim();
-  return text.length > 0 ? text.slice(0, MAX_EXCERPT) : undefined;
+  if (text.length === 0) return undefined;
+  return fromHackerNews(text)?.slice(0, MAX_EXCERPT);
 }
 
 function articleId(url: string): string {
@@ -102,15 +123,23 @@ async function fetchFeed(feed: Feed): Promise<Article[]> {
 }
 
 /**
- * Dedupes by URL, sorts newest first, then caps each feed before capping the
- * whole list: without the per feed cap one chatty changelog takes most of the
- * slots and quieter sources never show up. The per feed ceiling comes from the
- * feed's priority, so a noisy source can be kept at a smaller share instead of
- * being dropped altogether.
+ * Drops anything outside the selection window, dedupes by URL, sorts newest
+ * first, then caps each feed per calendar day before capping the whole list.
+ *
+ * The per-day cap (not a flat total) is what lets the window actually reach
+ * back: a feed capped on its whole fetch would spend every slot on its latest
+ * day and never leave room for the days behind it. The cap comes from the
+ * feed's priority, or its own override for an outlet chatty enough to still
+ * flood a single day.
  */
-export function selectArticles(all: Article[]): Article[] {
+export function selectArticles(
+  all: Article[],
+  now: number = Date.now(),
+): Article[] {
+  const cutoff = dayKeyBefore(SELECTION_WINDOW_DAYS - 1, now);
   const byUrl = new Map<string, Article>();
   for (const article of all) {
+    if (dayKey(article.publishedAt) < cutoff) continue;
     if (!byUrl.has(article.url)) byUrl.set(article.url, article);
   }
 
@@ -118,12 +147,15 @@ export function selectArticles(all: Article[]): Article[] {
     b.publishedAt.localeCompare(a.publishedAt),
   );
 
-  const perSource = new Map<string, number>();
+  const perBucket = new Map<string, number>();
   const selected: Article[] = [];
   for (const article of sorted) {
-    const used = perSource.get(article.sourceId) ?? 0;
-    if (used >= capFor(article.sourceId)) continue;
-    perSource.set(article.sourceId, used + 1);
+    const limit = dailyCapFor(article.sourceId) ?? capFor(article.sourceId);
+    const bucket = `${article.sourceId}:${dayKey(article.publishedAt)}`;
+
+    const used = perBucket.get(bucket) ?? 0;
+    if (used >= limit) continue;
+    perBucket.set(bucket, used + 1);
     selected.push(article);
     if (selected.length === MAX_ARTICLES) break;
   }

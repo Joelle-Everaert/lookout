@@ -7,7 +7,7 @@ import {
   NewspaperIcon,
   SparkleIcon,
 } from "@phosphor-icons/react";
-import { CATEGORIES, type Category, feedsFor } from "@/lib/feeds";
+import { CATEGORIES, type Category } from "@/lib/feeds";
 
 const ICONS: Record<Category, Icon> = {
   ai: SparkleIcon,
@@ -21,8 +21,8 @@ export type NavItem = {
   href: string;
   label: string;
   icon: Icon;
-  /** Number of sources, shown in the sidebar. Undefined outside categories. */
-  sources?: number;
+  /** Undefined outside categories, where there is nothing to count. */
+  category?: Category;
 };
 
 export const NAV_ITEMS: NavItem[] = [
@@ -30,7 +30,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: `/${c.id}`,
     label: c.label,
     icon: ICONS[c.id],
-    sources: feedsFor(c.id).length,
+    category: c.id,
   })),
   { href: "/reglages", label: "Réglages", icon: GearIcon },
 ];

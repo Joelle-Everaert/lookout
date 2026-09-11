@@ -33,13 +33,18 @@ export function CategoryView({
   source?: string;
 }) {
   const label = CATEGORIES.find((c) => c.id === category)?.label ?? category;
+  // Deliberately not naming the focused source here: this is a server
+  // component, it cannot see which sources are switched off, and it would
+  // happily title the page after a source the list has filtered out. The
+  // filter chip in ArticleList knows and is the only thing that claims it.
+  const feeds = feedsFor(category);
 
   return (
     <div className="mx-auto w-full max-w-[45rem] px-4 pb-10 md:px-8">
       <header className="sticky top-0 z-30 -mx-4 flex items-baseline gap-3 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-xl md:-mx-8 md:px-8">
         <h1 className="text-xl font-semibold tracking-tight">{label}</h1>
         <p className="font-mono text-xs text-muted-foreground">
-          {feedsFor(category).length} sources
+          {feeds.length} sources
         </p>
         <div className="ml-auto flex items-center gap-2">
           <SourceFilterSheet category={category} />

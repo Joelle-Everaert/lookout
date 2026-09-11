@@ -21,7 +21,9 @@ export function MobileTabBar() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className="group flex flex-col items-center gap-1 px-0.5 pt-1.5 pb-2 text-xs text-muted-foreground transition-colors duration-200 ease-fluid focus-visible:outline-none aria-[current=page]:text-foreground"
+                // 11px keeps the longest label ("Réglages") inside a sixth of
+                // a 320px screen, so the truncate below never has to fire.
+                className="group flex flex-col items-center gap-1 px-0.5 pt-1.5 pb-2 text-[11px] text-muted-foreground transition-colors duration-200 ease-fluid focus-visible:outline-none aria-[current=page]:text-foreground"
               >
                 <span className="flex h-6 w-11 items-center justify-center rounded-full transition-all duration-300 ease-fluid group-focus-visible:ring-3 group-focus-visible:ring-ring/50 group-active:scale-95 group-aria-[current=page]:bg-accent">
                   <IconComponent

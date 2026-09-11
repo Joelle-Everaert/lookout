@@ -19,7 +19,7 @@ export function EmptyState({
       <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
         <IconComponent className="size-5" aria-hidden />
       </span>
-      <p className="mt-4 text-base font-medium">{title}</p>
+      <h2 className="mt-4 text-base font-medium">{title}</h2>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">
         {description}
       </p>
