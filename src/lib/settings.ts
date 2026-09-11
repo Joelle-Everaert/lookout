@@ -1,3 +1,5 @@
+import { workspace } from "@/workspaces";
+
 export type Theme = "dark" | "light" | "system";
 
 export type Settings = {
@@ -10,7 +12,11 @@ export const SETTINGS_KEY = "lookout.settings";
 
 export const DEFAULT_SETTINGS: Settings = {
   readIds: [],
-  disabledSources: [],
+  // A workspace can ship a source switched off (archi's more niche optional
+  // outlets); the reader opts in from Réglages rather than starting flooded.
+  disabledSources: workspace.feeds
+    .filter((feed) => feed.enabledByDefault === false)
+    .map((feed) => feed.id),
   theme: "dark",
 };
 

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useSettings } from "@/hooks/use-settings";
-import { CATEGORIES, type Category } from "@/lib/feeds";
+import type { Category } from "@/lib/feeds";
+import { workspace } from "@/workspaces";
 
 type Entry = { id: string; sourceId: string };
 type Index = Partial<Record<Category, Entry[]>>;
@@ -33,7 +34,7 @@ export function useUnreadCounts(): UnreadCounts {
     const controller = new AbortController();
 
     Promise.all(
-      CATEGORIES.map(async ({ id }) => {
+      workspace.categories.map(async ({ id }) => {
         const response = await fetch(`/api/feed?cat=${id}&ids=1`, {
           signal: controller.signal,
         });
@@ -52,7 +53,7 @@ export function useUnreadCounts(): UnreadCounts {
 
   const categories: Partial<Record<Category, number>> = {};
   const sources: Record<string, number> = {};
-  for (const { id } of CATEGORIES) {
+  for (const { id } of workspace.categories) {
     const entries = index[id];
     if (entries === undefined) continue;
     const live = entries.filter(

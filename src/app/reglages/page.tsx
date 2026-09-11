@@ -4,7 +4,8 @@ import { SourceToggleList } from "@/components/source-toggle-list";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getArticles } from "@/lib/articles";
-import { CATEGORIES, FEEDS, feedsFor } from "@/lib/feeds";
+import { feedsFor } from "@/lib/feeds";
+import { workspace } from "@/workspaces";
 
 export const metadata: Metadata = { title: "Réglages" };
 
@@ -29,7 +30,7 @@ function Section({
 async function SourceSections() {
   const { failed } = await getArticles();
 
-  return CATEGORIES.map((category) => (
+  return workspace.categories.map((category) => (
     <Section key={category.id} label={category.label}>
       <SourceToggleList category={category.id} failed={failed} />
     </Section>
@@ -38,7 +39,7 @@ async function SourceSections() {
 
 /** Same shape as the real list, so the page does not jump when health lands. */
 function SourceSectionsSkeleton() {
-  return CATEGORIES.map((category) => (
+  return workspace.categories.map((category) => (
     <Section key={category.id} label={category.label}>
       <ul className="divide-y divide-border/60" aria-hidden>
         {feedsFor(category.id).map((feed) => (
@@ -61,7 +62,7 @@ export default function SettingsPage() {
       <header className="sticky top-0 z-30 -mx-4 flex items-baseline gap-3 border-b border-border bg-background/80 px-4 py-4 backdrop-blur-xl md:-mx-8 md:px-8">
         <h1 className="text-2xl font-medium tracking-[-0.02em]">Réglages</h1>
         <p className="font-mono text-xs text-muted-foreground">
-          {FEEDS.length} sources
+          {workspace.feeds.length} sources
         </p>
       </header>
 

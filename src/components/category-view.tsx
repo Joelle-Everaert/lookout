@@ -4,7 +4,8 @@ import { ArticleListSkeleton } from "@/components/article-list-skeleton";
 import { RefreshButton } from "@/components/refresh-button";
 import { SourceFilterSheet } from "@/components/source-filter-sheet";
 import { getArticles } from "@/lib/articles";
-import { CATEGORIES, type Category, feedsFor } from "@/lib/feeds";
+import { type Category, feedsFor } from "@/lib/feeds";
+import { workspace } from "@/workspaces";
 
 async function Feed({
   category,
@@ -32,7 +33,7 @@ export function CategoryView({
   category: Category;
   source?: string;
 }) {
-  const label = CATEGORIES.find((c) => c.id === category)?.label ?? category;
+  const label = workspace.categories.find((c) => c.id === category)?.label ?? category;
   // Deliberately not naming the focused source here: this is a server
   // component, it cannot see which sources are switched off, and it would
   // happily title the page after a source the list has filtered out. The

@@ -1,20 +1,37 @@
 import {
+  BooksIcon,
   BrowserIcon,
+  BuildingsIcon,
   GameControllerIcon,
   GearIcon,
   HardDrivesIcon,
   type Icon,
   NewspaperIcon,
+  PaintBrushIcon,
   SparkleIcon,
+  VinylRecordIcon,
 } from "@phosphor-icons/react";
-import { CATEGORIES, type Category } from "@/lib/feeds";
+import type { Category } from "@/lib/feeds";
+import { workspace } from "@/workspaces";
 
-const ICONS: Record<Category, Icon> = {
-  ai: SparkleIcon,
-  frontend: BrowserIcon,
-  backend: HardDrivesIcon,
-  tech: NewspaperIcon,
-  gaming: GameControllerIcon,
+/**
+ * Every icon key any workspace's categories use, resolved here rather than
+ * in src/workspaces/: a phosphor-icons component crashes the server build if
+ * it reaches the RSC import graph, and workspace data is shared with server
+ * code (articles.ts, layout.tsx). This file is only ever imported by
+ * "use client" components (Sidebar, MobileTabBar), so it's the one place a
+ * component reference is safe.
+ */
+const NAV_ICONS: Record<string, Icon> = {
+  sparkle: SparkleIcon,
+  browser: BrowserIcon,
+  "hard-drives": HardDrivesIcon,
+  newspaper: NewspaperIcon,
+  "game-controller": GameControllerIcon,
+  buildings: BuildingsIcon,
+  books: BooksIcon,
+  "vinyl-record": VinylRecordIcon,
+  "paint-brush": PaintBrushIcon,
 };
 
 export type NavItem = {
@@ -26,10 +43,10 @@ export type NavItem = {
 };
 
 export const NAV_ITEMS: NavItem[] = [
-  ...CATEGORIES.map((c) => ({
+  ...workspace.categories.map((c) => ({
     href: `/${c.id}`,
     label: c.label,
-    icon: ICONS[c.id],
+    icon: NAV_ICONS[c.icon] ?? GearIcon,
     category: c.id,
   })),
   { href: "/reglages", label: "Réglages", icon: GearIcon },
