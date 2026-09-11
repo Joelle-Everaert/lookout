@@ -16,9 +16,39 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+/**
+ * iOS builds no launch screen from the manifest the way Android does: it wants
+ * one image per device, and skips any whose media query does not match the
+ * screen exactly. An iPhone missing from this list simply launches without a
+ * splash, so the list is the current lineup down to the 13 mini, portrait only
+ * (a web app is never launched in landscape from the home screen).
+ *
+ * Dark ground on purpose: the splash is painted before the theme script runs,
+ * and DEFAULT_SETTINGS.theme is "dark".
+ */
+const APPLE_SPLASH = (
+  [
+    [375, 812], // 13 mini, 12 mini
+    [390, 844], // 12, 13, 14, and their Pro
+    [393, 852], // 14 Pro, 15, 15 Pro, 16
+    [402, 874], // 16 Pro, 17
+    [428, 926], // 12/13 Pro Max, 14 Plus
+    [430, 932], // 14 Pro Max, 15 Plus, 15 Pro Max, 16 Plus
+    [440, 956], // 16 Pro Max, 17 Pro Max
+  ] as const
+).map(([width, height]) => ({
+  url: `/splash/${width * 3}x${height * 3}.png`,
+  media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)`,
+}));
+
 export const metadata: Metadata = {
   title: { default: workspace.name, template: `%s · ${workspace.name}` },
   description: workspace.description,
+  appleWebApp: {
+    // Without this the home screen label would be the full <title>.
+    title: workspace.name,
+    startupImage: APPLE_SPLASH,
+  },
 };
 
 export const viewport: Viewport = {
