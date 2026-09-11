@@ -22,10 +22,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // The `--background` of each theme, so the iOS status bar band and the
+  // Android system bars continue the page instead of sitting on a colour the
+  // app never paints.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e9ecf6" },
-    { media: "(prefers-color-scheme: dark)", color: "#161826" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f5f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0c12" },
   ],
+  // Installed on iOS there is no browser chrome left to push the tab bar off
+  // the home indicator; without `cover` the safe-area insets it pads with all
+  // report 0.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
