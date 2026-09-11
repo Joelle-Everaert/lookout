@@ -1,10 +1,12 @@
 "use client";
 
-import { FunnelIcon } from "@phosphor-icons/react";
-import { SourceToggleList } from "@/components/source-toggle-list";
+import { CheckIcon, FunnelIcon } from "@phosphor-icons/react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -14,10 +16,16 @@ import {
 import { useSettings } from "@/hooks/use-settings";
 import { type Category, feedsFor } from "@/lib/feeds";
 
+const ROW =
+  "-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-2.5 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=true]:bg-accent aria-[current=true]:text-foreground";
+
+/** Mobile counterpart of the sidebar source list: taps filter, they never mute. */
 export function SourceFilterSheet({ category }: { category: Category }) {
+  const pathname = usePathname();
   const { disabledSources } = useSettings();
+  const [, , activeSource = ""] = pathname.split("/");
   const feeds = feedsFor(category);
-  const off = feeds.filter((feed) => disabledSources.has(feed.id)).length;
+  const filtered = feeds.some((feed) => feed.id === activeSource);
 
   return (
     <Sheet>
@@ -26,12 +34,10 @@ export function SourceFilterSheet({ category }: { category: Category }) {
           variant="outline"
           size="icon-sm"
           className="relative md:hidden"
-          aria-label={
-            off > 0 ? `Sources, ${off} désactivées` : "Filtrer les sources"
-          }
+          aria-label={filtered ? "Filtre de source actif" : "Filtrer par source"}
         >
-          <FunnelIcon aria-hidden />
-          {off > 0 ? (
+          <FunnelIcon weight={filtered ? "fill" : "regular"} aria-hidden />
+          {filtered ? (
             <span
               className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-foreground"
               aria-hidden
@@ -42,15 +48,69 @@ export function SourceFilterSheet({ category }: { category: Category }) {
 
       <SheetContent side="bottom" className="max-h-[85dvh]">
         <SheetHeader>
-          <SheetTitle>Sources</SheetTitle>
+          <SheetTitle>Filtrer par source</SheetTitle>
           <SheetDescription>
-            Désactiver une source la retire de la liste et de la prochaine
-            récupération.
+            Pour activer ou couper une source durablement, passe par les
+            réglages.
           </SheetDescription>
         </SheetHeader>
-        <div className="min-h-0 overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          <SourceToggleList category={category} />
-        </div>
+
+        <ul className="min-h-0 overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <li>
+            <SheetClose asChild>
+              <Link
+                href={`/${category}`}
+                aria-current={filtered ? undefined : "true"}
+                className={ROW}
+              >
+                <span className="flex size-4 items-center justify-center">
+                  {filtered ? null : <CheckIcon className="size-3.5" aria-hidden />}
+                </span>
+                Toutes les sources
+                <span className="ml-auto font-mono text-xs text-muted-foreground/70">
+                  {feeds.length - disabledSources.size}
+                </span>
+              </Link>
+            </SheetClose>
+          </li>
+
+          {feeds.map((feed) => {
+            const off = disabledSources.has(feed.id);
+            const active = feed.id === activeSource;
+
+            if (off) {
+              return (
+                <li
+                  key={feed.id}
+                  className="flex items-center gap-2.5 px-0 py-2.5 text-sm text-muted-foreground opacity-40"
+                >
+                  <span className="size-4" aria-hidden />
+                  <span className="truncate line-through">{feed.name}</span>
+                  <span className="ml-auto font-mono text-xs">coupée</span>
+                </li>
+              );
+            }
+
+            return (
+              <li key={feed.id}>
+                <SheetClose asChild>
+                  <Link
+                    href={active ? `/${category}` : `/${category}/${feed.id}`}
+                    aria-current={active ? "true" : undefined}
+                    className={ROW}
+                  >
+                    <span className="flex size-4 items-center justify-center">
+                      {active ? (
+                        <CheckIcon className="size-3.5" aria-hidden />
+                      ) : null}
+                    </span>
+                    <span className="truncate">{feed.name}</span>
+                  </Link>
+                </SheetClose>
+              </li>
+            );
+          })}
+        </ul>
       </SheetContent>
     </Sheet>
   );

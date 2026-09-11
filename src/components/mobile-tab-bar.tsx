@@ -14,7 +14,8 @@ export function MobileTabBar() {
     >
       <ul className="grid grid-cols-6">
         {NAV_ITEMS.map(({ href, label, icon: IconComponent }) => {
-          const active = pathname === href;
+          // Stays lit on /frontend/react too.
+          const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href}>
               <Link

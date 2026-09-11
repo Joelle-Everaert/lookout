@@ -11,7 +11,8 @@ import { feedsFor, isCategory } from "@/lib/feeds";
 export function Sidebar() {
   const pathname = usePathname();
   const { disabledSources } = useSettings();
-  const segment = pathname.split("/")[1] ?? "";
+  // /frontend/react gives the category then the focused source.
+  const [, segment = "", activeSource = ""] = pathname.split("/");
   const sources = isCategory(segment) ? feedsFor(segment) : [];
 
   return (
@@ -32,7 +33,8 @@ export function Sidebar() {
 
       <nav className="flex flex-col gap-0.5 px-2" aria-label="Catégories">
         {NAV_ITEMS.map(({ href, label, icon: IconComponent, sources: count }) => {
-          const active = pathname === href;
+          // Stays lit on /frontend/react too.
+          const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
               key={href}
@@ -61,22 +63,41 @@ export function Sidebar() {
           <p className="font-mono text-xs tracking-wide text-muted-foreground/70 uppercase">
             Sources
           </p>
-          <ul className="mt-2 flex flex-col gap-2">
+          <ul className="mt-1 flex flex-col gap-0.5">
             {sources.map((feed) => {
               const off = disabledSources.has(feed.id);
+              const active = activeSource === feed.id;
+
+              // A disabled source has nothing to filter on, so it stays inert.
+              if (off) {
+                return (
+                  <li
+                    key={feed.id}
+                    className="flex items-center gap-2 px-1.5 py-1 text-sm text-muted-foreground opacity-40"
+                  >
+                    <span
+                      className="size-1 shrink-0 rounded-full bg-input"
+                      aria-hidden
+                    />
+                    <span className="truncate line-through">{feed.name}</span>
+                  </li>
+                );
+              }
+
               return (
-                <li
-                  key={feed.id}
-                  data-off={off || undefined}
-                  className="flex items-center gap-2 text-sm text-muted-foreground data-off:opacity-40"
-                >
-                  <span
-                    className="size-1 shrink-0 rounded-full bg-input"
-                    aria-hidden
-                  />
-                  <span className={off ? "truncate line-through" : "truncate"}>
-                    {feed.name}
-                  </span>
+                <li key={feed.id}>
+                  <Link
+                    // Clicking the active source clears the filter.
+                    href={active ? `/${segment}` : `/${segment}/${feed.id}`}
+                    aria-current={active ? "true" : undefined}
+                    className="-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1 text-sm text-muted-foreground transition-colors duration-200 ease-fluid hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=true]:bg-accent aria-[current=true]:text-foreground"
+                  >
+                    <span
+                      className={`size-1 shrink-0 rounded-full ${active ? "bg-foreground" : "bg-input"}`}
+                      aria-hidden
+                    />
+                    <span className="truncate">{feed.name}</span>
+                  </Link>
                 </li>
               );
             })}

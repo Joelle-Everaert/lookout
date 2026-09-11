@@ -1,7 +1,13 @@
 import { createHash } from "node:crypto";
 import Parser from "rss-parser";
 // Relative with the extension so `node --test` can load this module directly.
-import { type Category, type Feed, feedsFor } from "./feeds.ts";
+import {
+  type Cadence,
+  capFor,
+  type Category,
+  type Feed,
+  feedsFor,
+} from "./feeds.ts";
 
 export type Article = {
   id: string;
@@ -10,6 +16,7 @@ export type Article = {
   source: string;
   sourceId: string;
   category: Category;
+  cadence: Cadence;
   publishedAt: string;
   excerpt?: string;
 };
@@ -25,8 +32,6 @@ export const REVALIDATE_SECONDS = 1800;
 /** Tag dropped by the refresh button. */
 export const FEEDS_TAG = "feeds";
 const MAX_ARTICLES = 100;
-/** Ceiling per feed, so no single source floods a category. */
-const MAX_PER_SOURCE = 15;
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_EXCERPT = 240;
 
@@ -88,6 +93,7 @@ async function fetchFeed(feed: Feed): Promise<Article[]> {
         source: feed.name,
         sourceId: feed.id,
         category: feed.category,
+        cadence: feed.cadence,
         publishedAt: new Date(time).toISOString(),
         excerpt: toExcerpt(item.contentSnippet ?? item.content),
       },
@@ -98,7 +104,9 @@ async function fetchFeed(feed: Feed): Promise<Article[]> {
 /**
  * Dedupes by URL, sorts newest first, then caps each feed before capping the
  * whole list: without the per feed cap one chatty changelog takes most of the
- * slots and quieter sources never show up.
+ * slots and quieter sources never show up. The per feed ceiling comes from the
+ * feed's priority, so a noisy source can be kept at a smaller share instead of
+ * being dropped altogether.
  */
 export function selectArticles(all: Article[]): Article[] {
   const byUrl = new Map<string, Article>();
@@ -114,7 +122,7 @@ export function selectArticles(all: Article[]): Article[] {
   const selected: Article[] = [];
   for (const article of sorted) {
     const used = perSource.get(article.sourceId) ?? 0;
-    if (used >= MAX_PER_SOURCE) continue;
+    if (used >= capFor(article.sourceId)) continue;
     perSource.set(article.sourceId, used + 1);
     selected.push(article);
     if (selected.length === MAX_ARTICLES) break;

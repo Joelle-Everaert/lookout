@@ -2,9 +2,16 @@
 
 import { Switch } from "@/components/ui/switch";
 import { useSettings } from "@/hooks/use-settings";
-import { type Category, feedsFor } from "@/lib/feeds";
+import { type Cadence, type Category, feedsFor } from "@/lib/feeds";
 
 const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+const CADENCE_LABELS: Record<Cadence, string> = {
+  release: "releases",
+  daily: "quotidien",
+  weekly: "hebdo",
+  blog: "blog",
+};
 
 // Takes the category rather than the feeds: a Feed can carry a RegExp, which a
 // server component cannot pass across the boundary.
@@ -21,7 +28,7 @@ export function SourceToggleList({ category }: { category: Category }) {
             <label htmlFor={inputId} className="min-w-0 flex-1 cursor-pointer">
               <span className="block truncate text-sm">{feed.name}</span>
               <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
-                {host(feed.url)}
+                {CADENCE_LABELS[feed.cadence]} · {host(feed.url)}
               </span>
             </label>
             <Switch

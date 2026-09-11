@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRightIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon, TagIcon } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import type { Article } from "@/lib/articles";
 import { relativeTime } from "@/lib/format";
@@ -34,12 +34,21 @@ export function ArticleRow({
         </span>
 
         <div className="min-w-0">
-          <Badge
-            variant="outline"
-            className="max-w-full truncate border-border/70 font-normal text-muted-foreground transition-colors duration-200 ease-fluid group-hover:border-input group-hover:text-foreground"
-          >
-            {article.source}
-          </Badge>
+          {/* Releases are things to act on, so they read louder than reading
+              material. */}
+          {article.cadence === "release" ? (
+            <Badge variant="secondary" className="max-w-full font-normal">
+              <TagIcon aria-hidden />
+              <span className="truncate">{article.source}</span>
+            </Badge>
+          ) : (
+            <Badge
+              variant="outline"
+              className="max-w-full truncate border-border/70 font-normal text-muted-foreground transition-colors duration-200 ease-fluid group-hover:border-input group-hover:text-foreground"
+            >
+              {article.source}
+            </Badge>
+          )}
 
           <h3 className="mt-1.5 text-base leading-snug font-medium text-pretty decoration-input decoration-1 underline-offset-4 group-hover:underline">
             {article.title}

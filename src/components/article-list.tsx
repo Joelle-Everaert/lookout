@@ -6,6 +6,7 @@ import {
   FunnelIcon,
   TrayIcon,
   WarningCircleIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -35,10 +36,13 @@ export function ArticleList({
   articles,
   failed,
   category,
+  focusedSource,
 }: {
   articles: Article[];
   failed: string[];
   category: Category;
+  /** Feed id from /[category]/[source]. Ignored when that source is off. */
+  focusedSource?: string;
 }) {
   const { readIds, disabledSources, markRead } = useSettings();
   const [readShown, setReadShown] = useState(false);
@@ -46,8 +50,11 @@ export function ArticleList({
   const activeSources = feedsFor(category).filter(
     (feed) => !disabledSources.has(feed.id),
   );
+  const focused = activeSources.find((feed) => feed.id === focusedSource);
   const visible = articles.filter(
-    (article) => !disabledSources.has(article.sourceId),
+    (article) =>
+      !disabledSources.has(article.sourceId) &&
+      (focused === undefined || article.sourceId === focused.id),
   );
   const unread = visible.filter((article) => !readIds.has(article.id));
 
@@ -60,6 +67,20 @@ export function ArticleList({
       >
         <Button asChild variant="outline">
           <Link href="/reglages">Réactiver des sources</Link>
+        </Button>
+      </EmptyState>
+    );
+  }
+
+  if (visible.length === 0 && focused) {
+    return (
+      <EmptyState
+        icon={FunnelIcon}
+        title={`Rien de ${focused.name}`}
+        description="Cette source n'a rien publié dans la fenêtre récupérée."
+      >
+        <Button asChild variant="outline">
+          <Link href={`/${category}`}>Retirer le filtre</Link>
         </Button>
       </EmptyState>
     );
@@ -86,7 +107,11 @@ export function ArticleList({
       <EmptyState
         icon={CheckCircleIcon}
         title="Tout est lu"
-        description={`Les ${visible.length} articles de cette catégorie sont marqués comme lus. Le prochain rafraîchissement ramènera les nouveautés.`}
+        description={
+          focused
+            ? `Les ${visible.length} articles de ${focused.name} sont marqués comme lus.`
+            : `Les ${visible.length} articles de cette catégorie sont marqués comme lus. Le prochain rafraîchissement ramènera les nouveautés.`
+        }
       >
         <Button variant="outline" onClick={() => setReadShown(true)}>
           Afficher les articles lus
@@ -97,11 +122,22 @@ export function ArticleList({
 
   return (
     <>
-      <div className="flex items-center gap-3 pt-3">
+      <div className="flex items-center gap-2 pt-3">
         <p className="font-mono text-xs text-muted-foreground">
           {unread.length} non lu{unread.length > 1 ? "s" : ""} sur{" "}
           {visible.length}
         </p>
+        {focused ? (
+          <Link
+            href={`/${category}`}
+            className="inline-flex items-center gap-1 rounded-4xl border border-border px-2 py-0.5 text-xs text-muted-foreground transition-colors duration-200 ease-fluid hover:border-input hover:text-foreground"
+          >
+            <FunnelIcon className="size-3" aria-hidden />
+            <span className="max-w-32 truncate">{focused.name}</span>
+            <XIcon className="size-3" aria-hidden />
+            <span className="sr-only">Retirer le filtre</span>
+          </Link>
+        ) : null}
         <Button
           variant="ghost"
           size="sm"

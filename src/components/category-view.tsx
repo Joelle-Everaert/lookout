@@ -1,0 +1,55 @@
+import { Suspense } from "react";
+import { ArticleList } from "@/components/article-list";
+import { ArticleListSkeleton } from "@/components/article-list-skeleton";
+import { RefreshButton } from "@/components/refresh-button";
+import { SourceFilterSheet } from "@/components/source-filter-sheet";
+import { getArticles } from "@/lib/articles";
+import { CATEGORIES, type Category, feedsFor } from "@/lib/feeds";
+
+async function Feed({
+  category,
+  source,
+}: {
+  category: Category;
+  source?: string;
+}) {
+  const { articles, failed } = await getArticles(category);
+  return (
+    <ArticleList
+      articles={articles}
+      failed={failed}
+      category={category}
+      focusedSource={source}
+    />
+  );
+}
+
+/** Shared by /[category] and /[category]/[source]. */
+export function CategoryView({
+  category,
+  source,
+}: {
+  category: Category;
+  source?: string;
+}) {
+  const label = CATEGORIES.find((c) => c.id === category)?.label ?? category;
+
+  return (
+    <div className="mx-auto w-full max-w-[45rem] px-4 pb-10 md:px-8">
+      <header className="sticky top-0 z-30 -mx-4 flex items-baseline gap-3 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-xl md:-mx-8 md:px-8">
+        <h1 className="text-xl font-semibold tracking-tight">{label}</h1>
+        <p className="font-mono text-xs text-muted-foreground">
+          {feedsFor(category).length} sources
+        </p>
+        <div className="ml-auto flex items-center gap-2">
+          <SourceFilterSheet category={category} />
+          <RefreshButton />
+        </div>
+      </header>
+
+      <Suspense key={category} fallback={<ArticleListSkeleton />}>
+        <Feed category={category} source={source} />
+      </Suspense>
+    </div>
+  );
+}
