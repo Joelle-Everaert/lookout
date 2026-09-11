@@ -163,6 +163,12 @@
   p {
     text-wrap: pretty;
   }
+  /* Browsers default <button> to the arrow cursor, unlike <a>. One rule here
+     covers Button, Toggle, and any raw <button> rather than a cursor class on
+     each one. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
   ::selection {
     background-color: color-mix(in srgb, var(--primary) 30%, transparent);
     color: var(--foreground);

@@ -2,7 +2,6 @@
 
 import {
   ArrowCounterClockwiseIcon,
-  CheckCircleIcon,
   ChecksIcon,
   FunnelIcon,
   ProhibitIcon,
@@ -47,7 +46,6 @@ export function ArticleList({
   focusedSource?: string;
 }) {
   const { readIds, disabledSources, markRead, unmarkRead } = useSettings();
-  const [readShown, setReadShown] = useState(false);
   /** Ids of the last bulk mark, so it can be taken back. */
   const [undoable, setUndoable] = useState<string[]>([]);
 
@@ -136,32 +134,6 @@ export function ArticleList({
         title="Rien à lire"
         description="Aucune source active de cette catégorie n'a publié récemment."
       />
-    );
-  }
-
-  if (unread.length === 0 && !readShown) {
-    return (
-      <EmptyState
-        icon={CheckCircleIcon}
-        title="Tout est lu"
-        description={
-          focused
-            ? `Les ${visible.length} articles de ${focused.name} sont marqués comme lus.`
-            : `Les ${visible.length} articles de cette catégorie sont marqués comme lus. Le prochain rafraîchissement ramènera les nouveautés.`
-        }
-      >
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {undoable.length > 0 ? (
-            <Button variant="outline" onClick={undoBulk}>
-              <ArrowCounterClockwiseIcon aria-hidden />
-              Annuler ({undoable.length})
-            </Button>
-          ) : null}
-          <Button variant="ghost" onClick={() => setReadShown(true)}>
-            Afficher les articles lus
-          </Button>
-        </div>
-      </EmptyState>
     );
   }
 
