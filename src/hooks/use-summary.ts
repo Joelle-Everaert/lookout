@@ -2,7 +2,9 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import type { Article } from "@/lib/articles";
+import { useSettings } from "@/hooks/use-settings";
 import { parseBullets } from "@/lib/format";
+import type { SummaryLanguage } from "@/lib/settings";
 
 export type SummaryState = {
   status: "idle" | "loading" | "done" | "error";
@@ -50,19 +52,24 @@ const REASONS: Partial<Record<string, string>> = {
   // rate_limited is not here: a 429 gets its own message, with the wait.
 };
 
-async function requestSummary(article: Article) {
-  if (summaries.get(article.id)?.status === "loading") return;
-  update(article.id, { status: "loading", bullets: [] });
+/** A summary per language: changing the setting asks again, it never shows the old one. */
+const keyOf = (article: Article, language: SummaryLanguage) =>
+  `${language}:${article.id}`;
+
+async function requestSummary(article: Article, language: SummaryLanguage) {
+  const key = keyOf(article, language);
+  if (summaries.get(key)?.status === "loading") return;
+  update(key,{ status: "loading", bullets: [] });
 
   try {
     const response = await fetch("/api/summary", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url: article.url }),
+      body: JSON.stringify({ url: article.url, lang: language }),
     });
     if (response.status === 429) {
       const seconds = Number(response.headers.get("retry-after"));
-      update(article.id, {
+      update(key,{
         status: "error",
         bullets: [],
         rateLimited: {
@@ -75,7 +82,7 @@ async function requestSummary(article: Article) {
       const body = (await response.json().catch(() => null)) as {
         error?: string;
       } | null;
-      update(article.id, {
+      update(key,{
         status: "error",
         bullets: [],
         error: body?.error ? REASONS[body.error] : undefined,
@@ -90,7 +97,7 @@ async function requestSummary(article: Article) {
       const { value, done } = await reader.read();
       if (done) break;
       text += value;
-      update(article.id, { status: "loading", bullets: parseBullets(text) });
+      update(key,{ status: "loading", bullets: parseBullets(text) });
     }
 
     const bullets = parseBullets(text);
@@ -102,7 +109,7 @@ async function requestSummary(article: Article) {
     );
   } catch {
     // Offline, or the stream cut short after the first bullets.
-    update(article.id, {
+    update(key,{
       status: "error",
       bullets: [],
       error: "la connexion a été interrompue",
@@ -111,13 +118,15 @@ async function requestSummary(article: Article) {
 }
 
 export function useSummary(article: Article) {
+  const { settings } = useSettings();
+  const language = settings.summaryLanguage;
   const state = useSyncExternalStore(
     subscribe,
-    () => summaries.get(article.id) ?? IDLE,
+    () => summaries.get(keyOf(article, language)) ?? IDLE,
     () => IDLE,
   );
   const start = useCallback(() => {
-    void requestSummary(article);
-  }, [article]);
+    void requestSummary(article, language);
+  }, [article, language]);
   return { ...state, start };
 }

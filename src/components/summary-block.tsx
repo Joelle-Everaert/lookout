@@ -138,7 +138,7 @@ export function SummaryBlock({ article }: { article: Article }) {
             <span>
               Impossible de résumer cet article
               {error ? (
-                <span className="text-muted-foreground"> : {error}.</span>
+                <span className="text-muted-foreground">: {error}.</span>
               ) : null}
             </span>
           </p>

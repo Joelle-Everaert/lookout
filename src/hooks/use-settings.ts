@@ -8,6 +8,7 @@ import {
   MAX_READ_IDS,
   SETTINGS_KEY,
   type Settings,
+  type SummaryLanguage,
   type Theme,
 } from "@/lib/settings";
 
@@ -93,12 +94,19 @@ export function useSettings() {
     [write],
   );
 
+  const setSummaryLanguage = useCallback(
+    (next: SummaryLanguage) =>
+      write((previous) => ({ ...previous, summaryLanguage: next })),
+    [write],
+  );
+
   return {
     settings,
     readIds,
     disabledSources,
     setTheme,
     setAutoSummarize,
+    setSummaryLanguage,
     markRead,
     unmarkRead,
     toggleSource,

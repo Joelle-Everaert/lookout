@@ -1,9 +1,28 @@
 import { isTimeout, SummaryError } from "./extract.ts";
 import { extraBulletAt } from "./format.ts";
+import type { SummaryLanguage } from "./settings.ts";
 
 /** Written by the product spec. Keep it word for word. */
-const SYSTEM_PROMPT =
+const FRENCH_PROMPT =
   "Tu résumes un article pour un lecteur pressé. Réponds en français avec exactement trois puces, une phrase chacune, commençant par `- `. N'utilise que des faits explicitement présents dans le texte fourni. N'ajoute aucune interprétation, prédiction ou contexte extérieur. Si le texte ne permet pas d'écrire trois puces factuelles, écris-en moins. Aucune introduction, aucune conclusion.";
+
+/**
+ * The French prompt's rules, sentence for sentence, with only the language
+ * instruction changed. Written in English for both: a model follows an
+ * English instruction to answer in the article's language more reliably than
+ * a French one, which pulls the answer towards French.
+ */
+function englishPrompt(languageRule: string): string {
+  return `You summarise an article for a reader in a hurry. ${languageRule} with exactly three bullet points, one sentence each, starting with \`- \`. Use only facts explicitly stated in the provided text. Add no interpretation, prediction or outside context. If the text does not support three factual bullets, write fewer. No introduction, no conclusion.`;
+}
+
+const PROMPTS: Record<SummaryLanguage, string> = {
+  fr: FRENCH_PROMPT,
+  en: englishPrompt("Reply in English"),
+  original: englishPrompt(
+    "Reply in the language the article is written in, without translating it,",
+  ),
+};
 
 /** Covers the whole stream, and Gemini's free tier slows down under load. */
 const LLM_TIMEOUT_MS = 30_000;
@@ -16,7 +35,11 @@ const TEMPERATURE = 0.2;
  */
 const MAX_OUTPUT_TOKENS = 400;
 
-type Provider = (text: string, signal: AbortSignal) => AsyncGenerator<string>;
+type Provider = (
+  text: string,
+  prompt: string,
+  signal: AbortSignal,
+) => AsyncGenerator<string>;
 
 function requireKey(name: string): string {
   const key = process.env[name];
@@ -73,7 +96,7 @@ async function* eventData(response: Response): AsyncGenerator<string> {
  * which three factual bullets gain nothing from. It rejects a thinking config,
  * so none is sent.
  */
-const gemini: Provider = async function* (text, signal) {
+const gemini: Provider = async function* (text, prompt, signal) {
   const response = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:streamGenerateContent?alt=sse",
     {
@@ -84,7 +107,7 @@ const gemini: Provider = async function* (text, signal) {
         "x-goog-api-key": requireKey("GEMINI_API_KEY"),
       },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        systemInstruction: { parts: [{ text: prompt }] },
         contents: [{ role: "user", parts: [{ text }] }],
         generationConfig: {
           temperature: TEMPERATURE,
@@ -109,7 +132,7 @@ const gemini: Provider = async function* (text, signal) {
  * Groq's OpenAI-compatible endpoint. Fast, but its free tier caps tokens per
  * minute low enough that two long articles in a row can hit a 429.
  */
-const groq: Provider = async function* (text, signal) {
+const groq: Provider = async function* (text, prompt, signal) {
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     signal,
@@ -123,7 +146,7 @@ const groq: Provider = async function* (text, signal) {
       temperature: TEMPERATURE,
       max_tokens: MAX_OUTPUT_TOKENS,
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: prompt },
         { role: "user", content: text },
       ],
     }),
@@ -142,7 +165,7 @@ const groq: Provider = async function* (text, signal) {
 /**
  * Not wired yet (no free tier). To add it: POST
  * https://api.anthropic.com/v1/messages with `x-api-key: ANTHROPIC_API_KEY`,
- * `anthropic-version: 2023-06-01`, `stream: true`, `system: SYSTEM_PROMPT` and
+ * `anthropic-version: 2023-06-01`, `stream: true`, `system: prompt` and
  * the text as the one user message, then yield `delta.text` from every
  * `content_block_delta` event (eventData above already splits the stream).
  */
@@ -156,15 +179,22 @@ const PROVIDERS: Partial<Record<string, Provider>> = { gemini, groq, anthropic }
  * The summary as it streams from the provider named by SUMMARY_PROVIDER.
  * Every failure comes out as a SummaryError.
  */
-export async function* summarize(text: string): AsyncGenerator<string> {
+export async function* summarize(
+  text: string,
+  language: SummaryLanguage,
+): AsyncGenerator<string> {
   const name = process.env.SUMMARY_PROVIDER ?? "gemini";
   const provider = PROVIDERS[name];
   if (!provider) {
-    throw new SummaryError("provider", `SUMMARY_PROVIDER inconnu : ${name}`);
+    throw new SummaryError("provider", `SUMMARY_PROVIDER inconnu: ${name}`);
   }
   try {
     let written = "";
-    for await (const chunk of provider(text, AbortSignal.timeout(LLM_TIMEOUT_MS))) {
+    for await (const chunk of provider(
+      text,
+      PROMPTS[language],
+      AbortSignal.timeout(LLM_TIMEOUT_MS),
+    )) {
       const cut = extraBulletAt(written + chunk);
       if (cut !== -1) {
         // Leaving the loop cancels the provider's response (see eventData),

@@ -136,7 +136,7 @@ export function ArticleList({
       <EmptyState
         icon={WarningCircleIcon}
         title="Aucun flux n'a répondu"
-        description={`Ces sources sont injoignables : ${failed.join(", ")}. Réessayez dans un moment.`}
+        description={`Ces sources sont injoignables: ${failed.join(", ")}. Réessayez dans un moment.`}
       />
     ) : (
       <EmptyState
@@ -201,7 +201,7 @@ export function ArticleList({
             className="mt-0.5 size-4 shrink-0 text-destructive"
             aria-hidden
           />
-          Sources injoignables : {failed.join(", ")}.
+          Sources injoignables: {failed.join(", ")}.
         </p>
       ) : null}
 

@@ -6,6 +6,7 @@ import {
   SummaryError,
 } from "@/lib/extract";
 import { takeCall } from "@/lib/rate-limit";
+import { isSummaryLanguage } from "@/lib/settings";
 import { summarize } from "@/lib/summarize";
 
 /** 10 s for the page, 30 s for the model, and a margin for the extraction itself. */
@@ -44,7 +45,8 @@ const summaryCache = unstable_cache(
     if (text === undefined) throw new Error("Not summarised yet");
     return text;
   },
-  ["summary-v1"],
+  // v2: keys now start with the language.
+  ["summary-v2"],
   { revalidate: CACHE_SECONDS },
 );
 
@@ -75,13 +77,24 @@ const TEXT_HEADERS = {
  * only cut the stream short. `x-summary-cache` says whether it was a hit.
  */
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as { url?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as {
+    url?: unknown;
+    lang?: unknown;
+  } | null;
   if (typeof body?.url !== "string") {
-    return failure("invalid", "Le corps doit être { url: string }");
+    return failure("invalid", "Le corps doit être { url: string, lang?: string }");
+  }
+  // French when absent, which is what every client sent before the setting.
+  const language = body.lang === undefined ? "fr" : body.lang;
+  if (!isSummaryLanguage(language)) {
+    return failure("invalid", "lang doit valoir fr, en ou original");
   }
 
   try {
-    const key = normalizeUrl(body.url);
+    const url = normalizeUrl(body.url);
+    // One entry per language: switching to English must not be served the
+    // French summary of the same article.
+    const key = `${language} ${url}`;
 
     const cached = await summaryCache(key).catch(() => undefined);
     if (cached !== undefined) {
@@ -100,8 +113,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const text = await extractText(key);
-    const chunks = summarize(text);
+    const text = await extractText(url);
+    const chunks = summarize(text, language);
     // Waits for the first chunk before answering, so a bad key or a spent
     // quota still gets a real status code instead of an empty 200.
     const first = await chunks.next();

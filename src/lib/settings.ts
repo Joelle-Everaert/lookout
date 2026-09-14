@@ -2,12 +2,21 @@ import { workspace } from "@/workspaces";
 
 export type Theme = "dark" | "light" | "system";
 
+/** "original" keeps the article's own language: no translation at all. */
+export const SUMMARY_LANGUAGES = ["fr", "en", "original"] as const;
+export type SummaryLanguage = (typeof SUMMARY_LANGUAGES)[number];
+
+export function isSummaryLanguage(value: unknown): value is SummaryLanguage {
+  return SUMMARY_LANGUAGES.some((language) => language === value);
+}
+
 export type Settings = {
   readIds: string[];
   disabledSources: string[];
   theme: Theme;
   /** Summarise an article as soon as the reading panel opens it. */
   autoSummarize: boolean;
+  summaryLanguage: SummaryLanguage;
 };
 
 export const SETTINGS_KEY = "lookout.settings";
@@ -24,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // summary for 30 days and caps each address at 60 an hour, which is what
   // keeps this from draining the free tier.
   autoSummarize: true,
+  summaryLanguage: "fr",
 };
 
 /** Only the 1000 most recently read articles are kept. */

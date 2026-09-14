@@ -126,7 +126,7 @@ async function assertPublic(url: URL): Promise<void> {
     ? [host]
     : (
         await lookup(host, { all: true }).catch(() => {
-          throw new SummaryError("unreachable", `Domaine introuvable : ${host}`);
+          throw new SummaryError("unreachable", `Domaine introuvable: ${host}`);
         })
       ).map((entry) => entry.address);
   if (!addresses.every(isPublicAddress)) {
