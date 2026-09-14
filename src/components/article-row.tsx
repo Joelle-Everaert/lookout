@@ -5,10 +5,10 @@ import {
   BookmarkSimpleIcon,
   TagIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
+import { ArticleThumbnail } from "@/components/article-thumbnail";
 import { Badge } from "@/components/ui/badge";
 import type { Article } from "@/lib/articles";
-import { clockTime, monogram, relativeTime } from "@/lib/format";
+import { clockTime, relativeTime } from "@/lib/format";
 
 export function ArticleRow({
   article,
@@ -18,52 +18,38 @@ export function ArticleRow({
   onUnread,
   saved,
   onToggleSave,
+  active,
+  onOpen,
 }: {
   article: Article;
   read: boolean;
-  saved: boolean;
-  onToggleSave: (article: Article) => void;
   /** Outside today's group, where "hier" only repeats the day header. */
   absoluteTime: boolean;
   onRead: (id: string) => void;
   onUnread: (id: string) => void;
+  saved: boolean;
+  onToggleSave: (article: Article) => void;
+  /** The article currently open in the reading panel. */
+  active: boolean;
+  onOpen: (article: Article) => void;
 }) {
-  // Feeds ship broken and hotlink-blocked image URLs often enough that a
-  // plain <img> isn't safe to trust; fall back to the monogram plate rather
-  // than let the browser show its own broken-image glyph.
-  const [broken, setBroken] = useState(false);
-  const showImage = article.thumbnail !== undefined && !broken;
-
   return (
-    // The link is stretched over the whole card rather than wrapping it, so the
-    // read toggle can be a real button instead of a control nested in an <a>.
+    // The open button is stretched over the whole card rather than wrapping
+    // it, so the read toggle, the bookmark and the external link can be real
+    // controls instead of ones nested in another.
     <li
-      style={read ? { opacity: "var(--read-opacity)" } : undefined}
+      style={read && !active ? { opacity: "var(--read-opacity)" } : undefined}
       // items-center: the thumbnail's height comes from its own aspect-ratio,
       // not from the row, so without this it sits pinned to the top instead
       // of centering against the (usually taller) text block beside it.
-      className="group relative grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-4 rounded-xl px-3 py-3.5 transition-[background-color,box-shadow] duration-200 ease-fluid focus-within:bg-card focus-within:ring-1 focus-within:ring-border hover:bg-card hover:ring-1 hover:ring-border sm:grid-cols-[7rem_minmax(0,1fr)]"
+      className={`group relative grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-4 rounded-xl px-3 py-3.5 transition-[background-color,box-shadow] duration-200 ease-fluid focus-within:bg-card focus-within:ring-1 focus-within:ring-border hover:bg-card hover:ring-1 hover:ring-border sm:grid-cols-[7rem_minmax(0,1fr)] ${
+        active ? "bg-accent ring-1 ring-border" : ""
+      }`}
     >
-      <span
-        aria-hidden
-        className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-[image:var(--thumb)] text-lg font-medium tracking-tight text-primary sm:text-xl"
-      >
-        {showImage ? (
-          // Arbitrary external hosts from ~20 unrelated RSS feeds: not a set
-          // next/image's remotePatterns allowlist could ever enumerate.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={article.thumbnail}
-            alt=""
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setBroken(true)}
-            className="size-full object-cover"
-          />
-        ) : (
-          monogram(article.source)
-        )}
-      </span>
+      <ArticleThumbnail
+        article={article}
+        className="aspect-[4/3] rounded-lg text-lg sm:text-xl"
+      />
 
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex items-center gap-2">
@@ -105,49 +91,61 @@ export function ArticleRow({
           <time
             dateTime={article.publishedAt}
             suppressHydrationWarning
-            className="ml-auto flex items-center gap-1.5 font-mono text-xs whitespace-nowrap text-muted-foreground"
+            className="ml-auto font-mono text-xs whitespace-nowrap text-muted-foreground"
           >
             {absoluteTime
               ? clockTime(article.publishedAt)
               : relativeTime(article.publishedAt)}
-            <ArrowUpRightIcon
-              className="size-3.5 opacity-0 transition-opacity duration-200 ease-fluid group-hover:opacity-100 group-focus-within:opacity-100"
-              aria-hidden
-            />
           </time>
 
-          <button
-            type="button"
-            aria-pressed={saved}
-            onClick={() => onToggleSave(article)}
-            className={`relative z-10 -my-1 -mr-1 flex size-7 shrink-0 items-center justify-center rounded-full transition-[color,scale] duration-200 ease-fluid hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:scale-90 ${
-              saved ? "text-primary" : "text-muted-foreground"
-            }`}
-          >
-            <BookmarkSimpleIcon
-              className="size-4"
-              weight={saved ? "fill" : "regular"}
-              aria-hidden
-            />
-            <span className="sr-only">
-              {saved ? "Retirer de À lire" : "Garder pour plus tard"}
-            </span>
-          </button>
+          <div className="relative z-10 -my-1 -mr-1 flex items-center">
+            {/* The one way straight to the site now that the card opens the
+                reading panel. */}
+            <a
+              href={article.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onRead(article.id)}
+              title="Ouvrir l'article original"
+              className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-[color,scale] duration-200 ease-fluid hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:scale-90"
+            >
+              <ArrowUpRightIcon className="size-4" aria-hidden />
+              <span className="sr-only">
+                Ouvrir l&apos;article original (nouvel onglet)
+              </span>
+            </a>
+
+            <button
+              type="button"
+              aria-pressed={saved}
+              onClick={() => onToggleSave(article)}
+              className={`flex size-7 items-center justify-center rounded-full transition-[color,scale] duration-200 ease-fluid hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:scale-90 ${
+                saved ? "text-primary" : "text-muted-foreground"
+              }`}
+            >
+              <BookmarkSimpleIcon
+                className="size-4"
+                weight={saved ? "fill" : "regular"}
+                aria-hidden
+              />
+              <span className="sr-only">
+                {saved ? "Retirer de À lire" : "Garder pour plus tard"}
+              </span>
+            </button>
+          </div>
         </div>
 
         <h3
-          className={`text-base leading-snug font-medium tracking-[-0.01em] text-pretty ${read ? "text-muted-foreground" : ""}`}
+          className={`text-base leading-snug font-medium tracking-[-0.01em] text-pretty ${read && !active ? "text-muted-foreground" : ""}`}
         >
-          <a
-            href={article.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => onRead(article.id)}
-            className="decoration-input decoration-1 underline-offset-4 after:absolute after:inset-0 after:rounded-xl group-hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+          <button
+            type="button"
+            aria-expanded={active}
+            onClick={() => onOpen(article)}
+            className="text-left decoration-input decoration-1 underline-offset-4 after:absolute after:inset-0 after:rounded-xl group-hover:underline focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
           >
             {article.title}
-            <span className="sr-only"> (nouvel onglet)</span>
-          </a>
+          </button>
         </h3>
 
         {article.excerpt ? (

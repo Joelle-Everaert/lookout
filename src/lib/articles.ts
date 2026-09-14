@@ -23,6 +23,9 @@ export type Article = {
   publishedAt: string;
   excerpt?: string;
   thumbnail?: string;
+  /** Hacker News only: the discussion's own signal, for the reading panel. */
+  points?: number;
+  comments?: number;
 };
 
 export type FeedResult = {
@@ -67,6 +70,8 @@ export type Entry = {
   date?: string;
   excerpt?: string;
   thumbnail?: string;
+  points?: number;
+  comments?: number;
 };
 
 /**
@@ -96,6 +101,8 @@ export function fromHackerNews(body: string): Entry[] {
     title: hit.title,
     date: hit.created_at,
     excerpt: `${hit.points ?? 0} points · ${hit.num_comments ?? 0} commentaires`,
+    points: hit.points ?? 0,
+    comments: hit.num_comments ?? 0,
   }));
 }
 
@@ -194,6 +201,8 @@ async function fetchFeed(feed: Feed): Promise<Article[]> {
         publishedAt: new Date(time).toISOString(),
         excerpt: entry.excerpt,
         thumbnail: entry.thumbnail,
+        points: entry.points,
+        comments: entry.comments,
       },
     ];
   });

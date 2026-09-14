@@ -92,7 +92,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Sidebar />
           <main
             id="contenu"
-            className="min-w-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"
+            // Makes room for the reading panel, which is fixed to the right
+            // edge at lg and marks itself with data-reader.
+            className="min-w-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 lg:has-[[data-reader]]:pr-[40vw]"
           >
             {children}
           </main>
