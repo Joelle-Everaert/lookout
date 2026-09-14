@@ -6,6 +6,8 @@ export type Settings = {
   readIds: string[];
   disabledSources: string[];
   theme: Theme;
+  /** Summarise an article as soon as the reading panel opens it. */
+  autoSummarize: boolean;
 };
 
 export const SETTINGS_KEY = "lookout.settings";
@@ -18,6 +20,10 @@ export const DEFAULT_SETTINGS: Settings = {
     .filter((feed) => feed.enabledByDefault === false)
     .map((feed) => feed.id),
   theme: "dark",
+  // On: opening an article is asking about it. The server caches every
+  // summary for 30 days and caps each address at 60 an hour, which is what
+  // keeps this from draining the free tier.
+  autoSummarize: true,
 };
 
 /** Only the 1000 most recently read articles are kept. */

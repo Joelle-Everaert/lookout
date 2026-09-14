@@ -11,7 +11,8 @@ export type SummaryFailure =
   | "timeout"
   | "unsupported"
   | "empty"
-  | "provider";
+  | "provider"
+  | "rate_limited";
 
 export class SummaryError extends Error {
   reason: SummaryFailure;
@@ -22,12 +23,22 @@ export class SummaryError extends Error {
   }
 }
 
-const PAGE_TIMEOUT_MS = 6000;
+/**
+ * 6 s timed out on real articles that loaded fine on a second try: a slow
+ * first response (cold TLS, a site rendering on demand) needs the margin.
+ */
+const PAGE_TIMEOUT_MS = 10_000;
 const MAX_REDIRECTS = 4;
 /** Enough for a long read, and keeps the prompt inside any free tier's limits. */
 const MAX_WORDS = 6000;
-/** Below this a page is a paywall teaser or a shell waiting for JavaScript. */
-const MIN_PAGE_WORDS = 200;
+/**
+ * Below this a page is a paywall teaser or a shell waiting for JavaScript.
+ * Was 200, which refused real articles on image-led sites: a Divisare project
+ * page carries a 126 word description. Most paywalls answer 403 anyway, which
+ * fails as "blocked" before this check, and the prompt already allows fewer
+ * than three bullets when the text is thin.
+ */
+const MIN_PAGE_WORDS = 80;
 /** An Ask HN post is short by nature; the page threshold would reject most. */
 const MIN_POST_WORDS = 30;
 
@@ -40,6 +51,29 @@ const BROWSER_HEADERS = {
 };
 
 const HN_ITEM = /^https:\/\/news\.ycombinator\.com\/item\?id=(\d+)$/;
+
+/** Query parameters that only say where a click came from. */
+const TRACKING_PARAM = /^(?:utm_.+|fbclid|gclid|mc_cid|mc_eid)$/;
+
+/**
+ * One key per article for the summary cache: the same link shared from a
+ * newsletter and from a feed differs only by its tracking parameters and
+ * fragment, and summarising it twice would spend quota for nothing.
+ */
+export function normalizeUrl(raw: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new SummaryError("invalid", "Adresse invalide");
+  }
+  url.hash = "";
+  for (const name of [...url.searchParams.keys()]) {
+    if (TRACKING_PARAM.test(name)) url.searchParams.delete(name);
+  }
+  url.searchParams.sort();
+  return url.toString();
+}
 
 export function isTimeout(error: unknown): boolean {
   return error instanceof Error && error.name === "TimeoutError";
@@ -103,7 +137,10 @@ async function assertPublic(url: URL): Promise<void> {
 function toFailure(error: unknown): SummaryError {
   if (error instanceof SummaryError) return error;
   if (isTimeout(error)) {
-    return new SummaryError("timeout", "La page a mis plus de 6 s à répondre");
+    return new SummaryError(
+      "timeout",
+      `La page a mis plus de ${PAGE_TIMEOUT_MS / 1000} s à répondre`,
+    );
   }
   return new SummaryError("unreachable", "Page injoignable");
 }
@@ -135,12 +172,33 @@ async function fetchPage(start: URL): Promise<string> {
       if (!type.includes("html")) {
         throw new SummaryError("unsupported", "Ce n'est pas une page web (PDF, image…)");
       }
-      return await response.text();
+      const html = await response.text();
+      if (isBotChallenge(html)) {
+        throw new SummaryError("blocked", "Page protégée par une vérification anti-robot");
+      }
+      return html;
     }
   } catch (error) {
     throw toFailure(error);
   }
   throw new SummaryError("unreachable", "Trop de redirections");
+}
+
+/**
+ * Anti-bot interstitials served with a 200: Anubis (xeiaso.net and many
+ * self-hosted sites), Cloudflare's "Just a moment", DataDome. They make the
+ * browser solve a JavaScript challenge first, and they are there precisely to
+ * keep automated readers out, so the route reports them as blocked rather
+ * than trying to get past them.
+ */
+// Matched on asset paths and hosts rather than on the visible text: Anubis
+// translates its page into the Accept-Language the route sends ("Je m'assure
+// que vous n'êtes pas un robot"), so an English phrase never matched.
+const BOT_CHALLENGE =
+  /\/\.within\.website\/x\/cmd\/anubis\/|anubis\.techaro\.lol|<title>Just a moment\.\.\.<\/title>|cf-chl-|captcha-delivery\.com|Enable JavaScript and cookies to continue/i;
+
+export function isBotChallenge(html: string): boolean {
+  return BOT_CHALLENGE.test(html);
 }
 
 /** The article's body text, as Firefox's reader view would find it. */
@@ -198,7 +256,7 @@ export async function extractText(raw: string): Promise<string> {
       "empty",
       post
         ? "Le post est trop court pour être résumé"
-        : "Presque aucun texte lisible (paywall ou page chargée en JavaScript)",
+        : "Presque aucun texte lisible (paywall, page chargée en JavaScript ou article très court)",
     );
   }
   return words.slice(0, MAX_WORDS).join(" ");

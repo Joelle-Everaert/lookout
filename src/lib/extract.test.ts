@@ -1,6 +1,26 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractText, isPublicAddress, readableText } from "./extract.ts";
+import {
+  extractText,
+  isBotChallenge,
+  isPublicAddress,
+  readableText,
+} from "./extract.ts";
+
+test("isBotChallenge spots anti-bot interstitials, not articles about bots", () => {
+  // Anubis as xeiaso.net serves it to a French Accept-Language.
+  assert.equal(
+    isBotChallenge(
+      '<title>Je m&#39;assure que vous n&#39;êtes pas un robot !</title><link rel="stylesheet" href="/.within.website/x/cmd/anubis/static/css/custom.css"><p>Protégé par <a href="https://anubis.techaro.lol/docs/admin/botstopper">BotStopper</a></p>',
+    ),
+    true,
+  );
+  assert.equal(isBotChallenge("<title>Just a moment...</title>"), true);
+  assert.equal(
+    isBotChallenge("<article><h1>How to tell if you're talking to a bot</h1></article>"),
+    false,
+  );
+});
 
 test("isPublicAddress refuses loopback, private and link-local addresses", () => {
   for (const address of [

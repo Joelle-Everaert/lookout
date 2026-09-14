@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { ArticleThumbnail } from "@/components/article-thumbnail";
+import { SummaryBlock } from "@/components/summary-block";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useSavedArticles } from "@/hooks/use-saved-articles";
@@ -29,13 +30,6 @@ function subscribeDesktop(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-const useDesktop = () =>
-  useSyncExternalStore(
-    subscribeDesktop,
-    () => window.matchMedia(DESKTOP).matches,
-    () => false,
-  );
-
 function isTyping(target: EventTarget | null) {
   return (
     target instanceof HTMLElement &&
@@ -43,6 +37,14 @@ function isTyping(target: EventTarget | null) {
       ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
   );
 }
+
+const useDesktop = () =>
+  useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP).matches,
+    () => false,
+  );
+
 
 /**
  * Opens an article in place instead of in a new tab: a third column on
@@ -62,36 +64,35 @@ export function ReaderPanel({
   onClose: () => void;
 }) {
   const desktop = useDesktop();
-  const { readIds } = useSettings();
 
-  // After the open one, never before it: "next" follows reading order and
-  // does not wrap back to what was skipped.
+  // Straight neighbours in the list as shown, read or not, so next and
+  // previous walk it the same way in both directions. No wrap at either end.
   const index = article ? articles.findIndex((a) => a.id === article.id) : -1;
-  const next = article
-    ? articles.slice(index + 1).find((a) => !readIds.has(a.id))
-    : undefined;
-  // Read or not: everything above was most likely just read, and going back
-  // is for returning to it.
+  const next = index === -1 ? undefined : articles[index + 1];
   const previous = index > 0 ? articles[index - 1] : undefined;
 
+  // Desktop only. Left and right walk the list; up and down are left to
+  // scrolling. Escape closes the column, as it would a dialog; the bottom
+  // sheet gets that from Radix.
   useEffect(() => {
     if (!desktop || !article) return;
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) {
         return;
       }
-      const key = event.key.toLowerCase();
       const target =
-        key === "j" || key === "arrowright"
+        event.key === "ArrowRight"
           ? next
-          : key === "k" || key === "arrowleft"
+          : event.key === "ArrowLeft"
             ? previous
             : undefined;
-      if (event.key === "Escape") onClose();
-      else if (target) {
-        event.preventDefault();
-        onOpen(target);
-      }
+      if (target === undefined) return;
+      event.preventDefault();
+      onOpen(target);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -315,6 +316,14 @@ function ReaderBody({
           // screen can spare above the actions, on a phone as on desktop.
           className="mx-auto mt-5 aspect-[4/3] w-full max-w-72 rounded-xl text-5xl lg:max-w-[26rem]"
         />
+
+        {/* A weekly digest is a list of links: three bullets over it would
+            summarise nothing. */}
+        {article.cadence === "weekly" ? null : (
+          <div>
+            <SummaryBlock article={article} />
+          </div>
+        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-2 border-t border-border bg-background px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">

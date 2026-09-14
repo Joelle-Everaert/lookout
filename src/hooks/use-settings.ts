@@ -87,11 +87,18 @@ export function useSettings() {
     [write],
   );
 
+  const setAutoSummarize = useCallback(
+    (next: boolean) =>
+      write((previous) => ({ ...previous, autoSummarize: next })),
+    [write],
+  );
+
   return {
     settings,
     readIds,
     disabledSources,
     setTheme,
+    setAutoSummarize,
     markRead,
     unmarkRead,
     toggleSource,

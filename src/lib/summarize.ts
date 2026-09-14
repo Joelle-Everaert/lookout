@@ -1,12 +1,20 @@
 import { isTimeout, SummaryError } from "./extract.ts";
+import { extraBulletAt } from "./format.ts";
 
 /** Written by the product spec. Keep it word for word. */
 const SYSTEM_PROMPT =
   "Tu résumes un article pour un lecteur pressé. Réponds en français avec exactement trois puces, une phrase chacune, commençant par `- `. N'utilise que des faits explicitement présents dans le texte fourni. N'ajoute aucune interprétation, prédiction ou contexte extérieur. Si le texte ne permet pas d'écrire trois puces factuelles, écris-en moins. Aucune introduction, aucune conclusion.";
 
-const LLM_TIMEOUT_MS = 20_000;
+/** Covers the whole stream, and Gemini's free tier slows down under load. */
+const LLM_TIMEOUT_MS = 30_000;
 /** Low: the prompt asks for facts from the text, not for variety. */
 const TEMPERATURE = 0.2;
+/**
+ * A hard ceiling behind the bullet cut in summarize(): three French sentences
+ * come to about 150 tokens, so this leaves room for long ones and none for a
+ * rambling answer.
+ */
+const MAX_OUTPUT_TOKENS = 400;
 
 type Provider = (text: string, signal: AbortSignal) => AsyncGenerator<string>;
 
@@ -34,17 +42,23 @@ async function* eventData(response: Response): AsyncGenerator<string> {
   if (!response.body) return;
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) return;
-    buffer += value;
-    let newline = buffer.indexOf("\n");
-    while (newline !== -1) {
-      const line = buffer.slice(0, newline).trim();
-      buffer = buffer.slice(newline + 1);
-      if (line.startsWith("data:")) yield line.slice(5).trim();
-      newline = buffer.indexOf("\n");
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      buffer += value;
+      let newline = buffer.indexOf("\n");
+      while (newline !== -1) {
+        const line = buffer.slice(0, newline).trim();
+        buffer = buffer.slice(newline + 1);
+        if (line.startsWith("data:")) yield line.slice(5).trim();
+        newline = buffer.indexOf("\n");
+      }
     }
+  } finally {
+    // Also runs when a consumer stops early: closes the connection instead of
+    // leaving the provider streaming into a response nobody reads.
+    await reader.cancel().catch(() => undefined);
   }
 }
 
@@ -72,7 +86,10 @@ const gemini: Provider = async function* (text, signal) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
         contents: [{ role: "user", parts: [{ text }] }],
-        generationConfig: { temperature: TEMPERATURE },
+        generationConfig: {
+          temperature: TEMPERATURE,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+        },
       }),
     },
   );
@@ -104,6 +121,7 @@ const groq: Provider = async function* (text, signal) {
       model: "llama-3.3-70b-versatile",
       stream: true,
       temperature: TEMPERATURE,
+      max_tokens: MAX_OUTPUT_TOKENS,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: text },
@@ -145,11 +163,26 @@ export async function* summarize(text: string): AsyncGenerator<string> {
     throw new SummaryError("provider", `SUMMARY_PROVIDER inconnu : ${name}`);
   }
   try {
-    yield* provider(text, AbortSignal.timeout(LLM_TIMEOUT_MS));
+    let written = "";
+    for await (const chunk of provider(text, AbortSignal.timeout(LLM_TIMEOUT_MS))) {
+      const cut = extraBulletAt(written + chunk);
+      if (cut !== -1) {
+        // Leaving the loop cancels the provider's response (see eventData),
+        // so the model stops being read, and billed, at the fourth bullet.
+        const rest = (written + chunk).slice(written.length, cut).trimEnd();
+        if (rest) yield rest;
+        return;
+      }
+      written += chunk;
+      yield chunk;
+    }
   } catch (error) {
     if (error instanceof SummaryError) throw error;
     if (isTimeout(error)) {
-      throw new SummaryError("timeout", "Le résumé a pris plus de 20 s");
+      throw new SummaryError(
+        "timeout",
+        `Le résumé a pris plus de ${LLM_TIMEOUT_MS / 1000} s`,
+      );
     }
     console.error(error);
     throw new SummaryError("provider", "Le fournisseur de résumé a échoué");

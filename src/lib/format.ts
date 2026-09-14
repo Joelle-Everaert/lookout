@@ -90,6 +90,38 @@ export function dayLabel(key: string, now: number = Date.now()): string {
 }
 
 /**
+ * The bullets of a summary as it streams in: the last one may still be half
+ * written. The prompt asks for "- " but a model drifts to "*" or "•" often
+ * enough to accept those too, and never more than the three it was asked for.
+ */
+export function parseBullets(text: string): string[] {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => /^[-*•]\s/.test(line))
+    .map((line) => line.replace(/^[-*•]\s+/, ""))
+    .filter(Boolean)
+    .slice(0, MAX_BULLETS);
+}
+
+/** What the prompt asks for, and all a summary is ever allowed to show. */
+export const MAX_BULLETS = 3;
+
+/**
+ * Where the bullet after the last allowed one starts in `text`, or -1 while
+ * there is none. The server cuts the stream there, so a model that writes a
+ * fourth bullet never gets it past the route.
+ */
+export function extraBulletAt(text: string): number {
+  let seen = 0;
+  for (const match of text.matchAll(/^[ \t]*[-*•][ \t]/gm)) {
+    seen += 1;
+    if (seen > MAX_BULLETS) return match.index;
+  }
+  return -1;
+}
+
+/**
  * Two letters standing in for a source, on the tile where an image would go if
  * any of these feeds shipped one.
  *
