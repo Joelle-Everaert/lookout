@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ArticleList } from "@/components/article-list";
 import { ArticleListSkeleton } from "@/components/article-list-skeleton";
+import { PullToRefresh } from "@/components/pull-to-refresh";
 import { RefreshButton } from "@/components/refresh-button";
 import { SourceFilterSheet } from "@/components/source-filter-sheet";
 import { getArticles } from "@/lib/articles";
@@ -42,6 +43,7 @@ export function CategoryView({
 
   return (
     <div className="mx-auto w-full max-w-page px-4 pb-10 md:px-8">
+      <PullToRefresh />
       <header className="sticky top-0 z-30 -mx-4 flex items-baseline gap-3 border-b border-border bg-background/80 px-4 py-4 backdrop-blur-xl md:-mx-8 md:px-8">
         <h1 className="text-2xl font-medium tracking-[-0.02em]">{label}</h1>
         <p className="font-mono text-xs text-muted-foreground">

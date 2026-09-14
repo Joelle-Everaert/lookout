@@ -1,14 +1,11 @@
 "use client";
 
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-import { refreshFeeds } from "@/app/actions";
 import { Button } from "@/components/ui/button";
+import { useRefreshFeeds } from "@/hooks/use-refresh-feeds";
 
 export function RefreshButton() {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { refresh, pending } = useRefreshFeeds();
 
   return (
     <Button
@@ -17,12 +14,7 @@ export function RefreshButton() {
       disabled={pending}
       aria-label="Rafraîchir"
       title="Rafraîchir"
-      onClick={() =>
-        startTransition(async () => {
-          await refreshFeeds();
-          router.refresh();
-        })
-      }
+      onClick={refresh}
     >
       <ArrowClockwiseIcon
         className={pending ? "animate-spin" : undefined}
