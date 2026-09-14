@@ -20,7 +20,11 @@ export function Sidebar() {
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 border-r border-border bg-sidebar px-3 py-5 md:flex">
-      <div className="flex items-center gap-2.5 px-2">
+      {/* "/" rather than a category: it redirects to the workspace's first one. */}
+      <Link
+        href="/"
+        className="flex items-center gap-2.5 rounded-lg px-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+      >
         {/* Solid weight, matching icon.svg and apple-icon.tsx: this is the
             brand mark, not a nav glyph, so it gets its own fill rather than
             the outline the rest of the sidebar uses. */}
@@ -35,7 +39,7 @@ export function Sidebar() {
         <span className="text-2xl font-medium tracking-[-0.02em]">
           {workspace.name}
         </span>
-      </div>
+      </Link>
 
       <nav className="flex flex-col gap-0.5" aria-label="Catégories">
         {NAV_ITEMS.filter((item) => item.category !== undefined).map(
