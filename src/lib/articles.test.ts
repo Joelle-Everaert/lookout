@@ -77,12 +77,16 @@ test("fromHackerNews keeps the signal and links a story without a URL to its thr
       title: "A link",
       date: "2026-09-14T08:00:00Z",
       excerpt: "112 points · 20 commentaires",
+      points: 112,
+      comments: 20,
     },
     {
       url: "https://news.ycombinator.com/item?id=2",
       title: "Ask HN: A question",
       date: "2026-09-14T09:00:00Z",
       excerpt: "64 points · 0 commentaires",
+      points: 64,
+      comments: 0,
     },
   ]);
 });

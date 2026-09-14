@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArticleRow } from "@/components/article-row";
 import { EmptyState } from "@/components/empty-state";
+import { ReaderPanel } from "@/components/reader-panel";
 import { Button } from "@/components/ui/button";
 import { useSavedArticles } from "@/hooks/use-saved-articles";
 import { useSettings } from "@/hooks/use-settings";
@@ -50,6 +51,13 @@ export function ArticleList({
   const { savedIds, save, unsave } = useSavedArticles();
   /** Ids of the last bulk mark, so it can be taken back. */
   const [undoable, setUndoable] = useState<string[]>([]);
+  /** A copy rather than an id: it stays open if a filter drops it from the list. */
+  const [open, setOpen] = useState<Article | null>(null);
+
+  const openArticle = (article: Article) => {
+    markRead(article.id);
+    setOpen(article);
+  };
 
   const feeds = feedsFor(category);
   const activeSources = feeds.filter((feed) => !disabledSources.has(feed.id));
@@ -128,7 +136,7 @@ export function ArticleList({
       <EmptyState
         icon={WarningCircleIcon}
         title="Aucun flux n'a répondu"
-        description={`Ces sources sont injoignables : ${failed.join(", ")}. Réessayez dans un moment.`}
+        description={`Ces sources sont injoignables: ${failed.join(", ")}. Réessayez dans un moment.`}
       />
     ) : (
       <EmptyState
@@ -193,7 +201,7 @@ export function ArticleList({
             className="mt-0.5 size-4 shrink-0 text-destructive"
             aria-hidden
           />
-          Sources injoignables : {failed.join(", ")}.
+          Sources injoignables: {failed.join(", ")}.
         </p>
       ) : null}
 
@@ -233,11 +241,20 @@ export function ArticleList({
                 onToggleSave={(a) =>
                   savedIds.has(a.id) ? unsave(a.id) : save(a)
                 }
+                active={open?.id === article.id}
+                onOpen={openArticle}
               />
             ))}
           </ul>
         </section>
       ))}
+
+      <ReaderPanel
+        article={open}
+        articles={visible}
+        onOpen={openArticle}
+        onClose={() => setOpen(null)}
+      />
     </>
   );
 }

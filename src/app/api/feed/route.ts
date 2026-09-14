@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const cat = params.get("cat");
 
   if (cat !== null && !isCategory(cat)) {
-    return Response.json({ error: `Catégorie inconnue : ${cat}` }, { status: 400 });
+    return Response.json({ error: `Catégorie inconnue: ${cat}` }, { status: 400 });
   }
 
   const { articles, failed } = await getArticles(cat ?? undefined);

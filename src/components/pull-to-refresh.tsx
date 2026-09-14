@@ -34,7 +34,13 @@ export function PullToRefresh() {
     };
 
     const onStart = (event: TouchEvent) => {
-      startY = window.scrollY <= 0 ? event.touches[0].clientY : null;
+      // A sheet sits over the page but its touches still bubble up here; a
+      // drag inside one belongs to the sheet, not to the list behind it.
+      const inDialog =
+        event.target instanceof Element &&
+        event.target.closest('[role="dialog"]') !== null;
+      startY =
+        window.scrollY <= 0 && !inDialog ? event.touches[0].clientY : null;
     };
 
     const onMove = (event: TouchEvent) => {

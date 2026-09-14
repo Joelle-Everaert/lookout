@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SummarySettings } from "@/components/auto-summary-setting";
 import { SourceToggleList } from "@/components/source-toggle-list";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,6 +78,8 @@ export default function SettingsPage() {
           <ThemeToggle />
         </div>
       </section>
+
+      <SummarySettings />
 
       <h2 className="mt-8 text-sm font-medium">Sources</h2>
       <p className="mt-0.5 text-sm text-muted-foreground">
