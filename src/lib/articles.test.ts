@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Article, selectArticles, toExcerpt } from "./articles.ts";
+import {
+  type Article,
+  fromHackerNews,
+  fromWordPress,
+  selectArticles,
+  toExcerpt,
+} from "./articles.ts";
 
 /** Real feed ids, so the priority ceilings under test are the real ones. */
 const HIGH = "nodejs"; // priority high, 15/day
@@ -44,12 +50,60 @@ const sameDay = (sourceId: string, day: number, count: number) =>
 const countFrom = (articles: Article[], sourceId: string) =>
   articles.filter((a) => a.sourceId === sourceId).length;
 
-test("toExcerpt keeps the signal out of a Hacker News description", () => {
-  const raw =
-    "<p>Article URL: <a href=\"https://x.test/a\">https://x.test/a</a></p>" +
-    "<p>Comments URL: <a href=\"https://y.test/b\">https://y.test/b</a></p>" +
-    "<p>Points: 112</p><p># Comments: 20</p>";
-  assert.equal(toExcerpt(raw), "112 points · 20 commentaires");
+test("fromHackerNews keeps the signal and links a story without a URL to its thread", () => {
+  const body = JSON.stringify({
+    hits: [
+      {
+        objectID: "1",
+        title: "A link",
+        url: "https://x.test/a",
+        created_at: "2026-09-14T08:00:00Z",
+        points: 112,
+        num_comments: 20,
+      },
+      {
+        objectID: "2",
+        title: "Ask HN: A question",
+        url: null,
+        created_at: "2026-09-14T09:00:00Z",
+        points: 64,
+        num_comments: null,
+      },
+    ],
+  });
+  assert.deepEqual(fromHackerNews(body), [
+    {
+      url: "https://x.test/a",
+      title: "A link",
+      date: "2026-09-14T08:00:00Z",
+      excerpt: "112 points · 20 commentaires",
+    },
+    {
+      url: "https://news.ycombinator.com/item?id=2",
+      title: "Ask HN: A question",
+      date: "2026-09-14T09:00:00Z",
+      excerpt: "64 points · 0 commentaires",
+    },
+  ]);
+});
+
+test("fromWordPress decodes rendered titles and reads date_gmt as UTC", () => {
+  const body = JSON.stringify([
+    {
+      link: "https://a-plus.test/fr/lampe/",
+      date_gmt: "2026-09-09T15:49:55",
+      title: { rendered: "Luce Sferica &#038; Luce Cilindrica" },
+      excerpt: { rendered: "<p>L&#8217;atelier &amp; la lumière</p>" },
+    },
+  ]);
+  assert.deepEqual(fromWordPress(body), [
+    {
+      url: "https://a-plus.test/fr/lampe/",
+      title: "Luce Sferica & Luce Cilindrica",
+      date: "2026-09-09T15:49:55Z",
+      excerpt: "L’atelier & la lumière",
+    },
+  ]);
 });
 
 test("toExcerpt leaves an ordinary description alone", () => {
@@ -110,19 +164,19 @@ test("selectArticles falls back to the normal cap for an unknown source", () => 
   assert.equal(picked.length, 10);
 });
 
-test("selectArticles only looks a few days into the past", () => {
+test("selectArticles only looks a week into the past", () => {
   // One a day, well under any cap, so only the window decides what survives.
   const picked = selectArticles(oneADay(HIGH, 10), dayEnd(10));
   assert.deepEqual(
-    picked.map((a) => a.id).sort(),
-    [`${HIGH}-10`, `${HIGH}-9`, `${HIGH}-8`, `${HIGH}-7`].sort(),
+    picked.map((a) => a.id),
+    [10, 9, 8, 7, 6, 5, 4].map((day) => `${HIGH}-${day}`),
   );
 });
 
-test("selectArticles never returns more than 100 articles", () => {
+test("selectArticles never returns more than 200 articles", () => {
   const picked = selectArticles(
-    Array.from({ length: 150 }, (_, i) => article(`s${i}`, 5)),
+    Array.from({ length: 250 }, (_, i) => article(`s${i}`, 5)),
     dayEnd(5),
   );
-  assert.equal(picked.length, 100);
+  assert.equal(picked.length, 200);
 });
