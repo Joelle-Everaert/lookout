@@ -14,6 +14,7 @@ import { useState } from "react";
 import { ArticleRow } from "@/components/article-row";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import { useSavedArticles } from "@/hooks/use-saved-articles";
 import { useSettings } from "@/hooks/use-settings";
 import type { Article } from "@/lib/articles";
 import { type Category, feedsFor } from "@/lib/feeds";
@@ -46,6 +47,7 @@ export function ArticleList({
   focusedSource?: string;
 }) {
   const { readIds, disabledSources, markRead, unmarkRead } = useSettings();
+  const { savedIds, save, unsave } = useSavedArticles();
   /** Ids of the last bulk mark, so it can be taken back. */
   const [undoable, setUndoable] = useState<string[]>([]);
 
@@ -227,6 +229,10 @@ export function ArticleList({
                 absoluteTime={!isToday(group.key)}
                 onRead={markRead}
                 onUnread={unmarkRead}
+                saved={savedIds.has(article.id)}
+                onToggleSave={(a) =>
+                  savedIds.has(a.id) ? unsave(a.id) : save(a)
+                }
               />
             ))}
           </ul>

@@ -1,4 +1,5 @@
 import {
+  BookmarkSimpleIcon,
   BooksIcon,
   BrowserIcon,
   BuildingsIcon,
@@ -49,5 +50,6 @@ export const NAV_ITEMS: NavItem[] = [
     icon: NAV_ICONS[c.icon] ?? GearIcon,
     category: c.id,
   })),
+  { href: "/a-lire", label: "À lire", icon: BookmarkSimpleIcon },
   { href: "/reglages", label: "Réglages", icon: GearIcon },
 ];

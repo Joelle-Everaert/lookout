@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS } from "@/components/nav-items";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useSavedArticles } from "@/hooks/use-saved-articles";
 import { useSettings } from "@/hooks/use-settings";
 import { useUnreadCounts } from "@/hooks/use-unread-counts";
 import { feedsFor, isCategory } from "@/lib/feeds";
@@ -14,6 +15,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const { disabledSources } = useSettings();
   const { categories, sources: sourceUnread } = useUnreadCounts();
+  const { saved } = useSavedArticles();
   // /frontend/react gives the category then the focused source.
   const [, segment = "", activeSource = ""] = pathname.split("/");
   const sources = isCategory(segment) ? feedsFor(segment) : [];
@@ -156,6 +158,12 @@ export function Sidebar() {
             >
               <IconComponent className="size-4.5 shrink-0" aria-hidden />
               {label}
+              {href === "/a-lire" && saved.length > 0 ? (
+                <span className="ml-auto font-mono text-xs text-muted-foreground">
+                  {saved.length}
+                  <span className="sr-only"> articles</span>
+                </span>
+              ) : null}
             </Link>
           ),
         )}

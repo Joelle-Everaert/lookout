@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS } from "@/components/nav-items";
 
+/** À lire is reached from the page header instead: a seventh tab was too tight. */
+const TAB_ITEMS = NAV_ITEMS.filter((item) => item.href !== "/a-lire");
+
 export function MobileTabBar() {
   const pathname = usePathname();
 
@@ -17,9 +20,9 @@ export function MobileTabBar() {
           match dev's five categories plus Réglages. */}
       <ul
         className="grid"
-        style={{ gridTemplateColumns: `repeat(${NAV_ITEMS.length}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${TAB_ITEMS.length}, minmax(0, 1fr))` }}
       >
-        {NAV_ITEMS.map(({ href, label, icon: IconComponent }) => {
+        {TAB_ITEMS.map(({ href, label, icon: IconComponent }) => {
           // Stays lit on /frontend/react too.
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (

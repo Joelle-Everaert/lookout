@@ -3,6 +3,7 @@ import { ArticleList } from "@/components/article-list";
 import { ArticleListSkeleton } from "@/components/article-list-skeleton";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { RefreshButton } from "@/components/refresh-button";
+import { SavedLink } from "@/components/saved-link";
 import { SourceFilterSheet } from "@/components/source-filter-sheet";
 import { getArticles } from "@/lib/articles";
 import { type Category, feedsFor } from "@/lib/feeds";
@@ -51,6 +52,7 @@ export function CategoryView({
         </p>
         <div className="ml-auto flex items-center gap-2">
           <SourceFilterSheet category={category} />
+          <SavedLink />
           <RefreshButton />
         </div>
       </header>

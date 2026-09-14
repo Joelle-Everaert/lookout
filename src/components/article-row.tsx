@@ -1,6 +1,10 @@
 "use client";
 
-import { ArrowUpRightIcon, TagIcon } from "@phosphor-icons/react";
+import {
+  ArrowUpRightIcon,
+  BookmarkSimpleIcon,
+  TagIcon,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { Article } from "@/lib/articles";
@@ -12,9 +16,13 @@ export function ArticleRow({
   absoluteTime,
   onRead,
   onUnread,
+  saved,
+  onToggleSave,
 }: {
   article: Article;
   read: boolean;
+  saved: boolean;
+  onToggleSave: (article: Article) => void;
   /** Outside today's group, where "hier" only repeats the day header. */
   absoluteTime: boolean;
   onRead: (id: string) => void;
@@ -107,6 +115,24 @@ export function ArticleRow({
               aria-hidden
             />
           </time>
+
+          <button
+            type="button"
+            aria-pressed={saved}
+            onClick={() => onToggleSave(article)}
+            className={`relative z-10 -my-1 -mr-1 flex size-7 shrink-0 items-center justify-center rounded-full transition-[color,scale] duration-200 ease-fluid hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:scale-90 ${
+              saved ? "text-primary" : "text-muted-foreground"
+            }`}
+          >
+            <BookmarkSimpleIcon
+              className="size-4"
+              weight={saved ? "fill" : "regular"}
+              aria-hidden
+            />
+            <span className="sr-only">
+              {saved ? "Retirer de À lire" : "Garder pour plus tard"}
+            </span>
+          </button>
         </div>
 
         <h3
