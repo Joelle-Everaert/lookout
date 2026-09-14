@@ -81,11 +81,11 @@ function AnnouncementBody({ onDone }: { onDone: () => void }) {
       {/* The Sheet is a Radix Dialog too, so these give both forms their
           accessible name and description. */}
       <Dialog.Title className="mt-2 text-xl leading-tight font-semibold tracking-[-0.02em] text-foreground">
-        Le résumé IA arrive dans Lookout
+        Le résumé IA est enfin arrivé dans Lookout
       </Dialog.Title>
       <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
         L&apos;essentiel de chaque article en trois points, pour décider en
-        un coup d&apos;œil s&apos;il mérite votre temps.
+        un coup d&apos;œil s&apos;il mérite ton temps.
       </Dialog.Description>
 
       {/* A miniature of the real block, drawn with its own parts (the accent
@@ -103,7 +103,7 @@ function AnnouncementBody({ onDone }: { onDone: () => void }) {
       </div>
 
       <p className="mt-5 text-sm leading-relaxed text-foreground">
-        Il se lance tout seul à l&apos;ouverture d&apos;un article. Vous pouvez
+        Il se lance tout seul à l&apos;ouverture d&apos;un article. Tu peux
         désactiver le résumé automatique et choisir sa langue dans Réglages.
       </p>
 

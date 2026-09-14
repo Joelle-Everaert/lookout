@@ -117,8 +117,8 @@ export function SummaryBlock({ article }: { article: Article }) {
                 Pour ne pas épuiser le quota gratuit du service de résumé,
                 Lookout s&apos;arrête à {MAX_CALLS} résumés par heure.{" "}
                 {rateLimited.retryInMinutes
-                  ? `Vous pourrez en demander de nouveaux dans ${rateLimited.retryInMinutes} min.`
-                  : "Vous pourrez en demander de nouveaux d'ici une heure."}{" "}
+                  ? `Tu pourras en demander de nouveaux dans ${rateLimited.retryInMinutes} min.`
+                  : "Tu pourras en demander de nouveaux d'ici une heure."}{" "}
                 Les articles déjà résumés restent disponibles.
               </span>
             </span>

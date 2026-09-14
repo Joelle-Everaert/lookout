@@ -55,7 +55,7 @@ export function SavedList() {
         <EmptyState
           icon={BookmarkSimpleIcon}
           title="Rien de côté"
-          description="Touchez le signet d'un article pour le garder ici. Il y reste tant que vous ne le retirez pas, bien après avoir quitté son flux."
+          description="Touche le signet d'un article pour le garder ici. Il y reste tant que tu ne le retires pas, bien après avoir quitté son flux."
         />
       ) : (
         <ul className="-mx-3 mt-4 flex flex-col gap-0.5">

@@ -55,7 +55,7 @@ async function assertOk(response: Response, provider: string): Promise<void> {
   throw new SummaryError(
     "provider",
     response.status === 429
-      ? `Quota ${provider} atteint, réessayez dans une minute`
+      ? `Quota ${provider} atteint, réessaie dans une minute`
       : `${provider} répond HTTP ${response.status}`,
   );
 }
