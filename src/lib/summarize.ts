@@ -1,0 +1,157 @@
+import { isTimeout, SummaryError } from "./extract.ts";
+
+/** Written by the product spec. Keep it word for word. */
+const SYSTEM_PROMPT =
+  "Tu résumes un article pour un lecteur pressé. Réponds en français avec exactement trois puces, une phrase chacune, commençant par `- `. N'utilise que des faits explicitement présents dans le texte fourni. N'ajoute aucune interprétation, prédiction ou contexte extérieur. Si le texte ne permet pas d'écrire trois puces factuelles, écris-en moins. Aucune introduction, aucune conclusion.";
+
+const LLM_TIMEOUT_MS = 20_000;
+/** Low: the prompt asks for facts from the text, not for variety. */
+const TEMPERATURE = 0.2;
+
+type Provider = (text: string, signal: AbortSignal) => AsyncGenerator<string>;
+
+function requireKey(name: string): string {
+  const key = process.env[name];
+  if (!key) throw new SummaryError("provider", `${name} n'est pas configurée`);
+  return key;
+}
+
+async function assertOk(response: Response, provider: string): Promise<void> {
+  if (response.ok) return;
+  // The body names the actual problem (bad key, unknown model, quota); it goes
+  // to the server log, never to the reader.
+  console.error(`${provider} ${response.status}: ${(await response.text()).slice(0, 500)}`);
+  throw new SummaryError(
+    "provider",
+    response.status === 429
+      ? `Quota ${provider} atteint, réessayez dans une minute`
+      : `${provider} répond HTTP ${response.status}`,
+  );
+}
+
+/** The `data:` payloads of a server-sent events response, one per event. */
+async function* eventData(response: Response): AsyncGenerator<string> {
+  if (!response.body) return;
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += value;
+    let newline = buffer.indexOf("\n");
+    while (newline !== -1) {
+      const line = buffer.slice(0, newline).trim();
+      buffer = buffer.slice(newline + 1);
+      if (line.startsWith("data:")) yield line.slice(5).trim();
+      newline = buffer.indexOf("\n");
+    }
+  }
+}
+
+/**
+ * Gemini Flash Lite: the free tier with the most tokens per minute, which
+ * matters with articles of up to 6,000 words.
+ *
+ * The -latest alias rather than a pinned version: Google retires Flash models
+ * for new keys (gemini-2.5-flash answered 404 in September 2026), and a pinned
+ * name would break the same way. Lite over the full Flash because it starts
+ * streaming in well under a second where gemini-3.6-flash thinks for 3 to 4,
+ * which three factual bullets gain nothing from. It rejects a thinking config,
+ * so none is sent.
+ */
+const gemini: Provider = async function* (text, signal) {
+  const response = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:streamGenerateContent?alt=sse",
+    {
+      method: "POST",
+      signal,
+      headers: {
+        "content-type": "application/json",
+        "x-goog-api-key": requireKey("GEMINI_API_KEY"),
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: "user", parts: [{ text }] }],
+        generationConfig: { temperature: TEMPERATURE },
+      }),
+    },
+  );
+  await assertOk(response, "Gemini");
+  for await (const data of eventData(response)) {
+    const event = JSON.parse(data) as {
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+    };
+    const chunk = event.candidates?.[0]?.content?.parts
+      ?.map((part) => part.text ?? "")
+      .join("");
+    if (chunk) yield chunk;
+  }
+};
+
+/**
+ * Groq's OpenAI-compatible endpoint. Fast, but its free tier caps tokens per
+ * minute low enough that two long articles in a row can hit a 429.
+ */
+const groq: Provider = async function* (text, signal) {
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    signal,
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${requireKey("GROQ_API_KEY")}`,
+    },
+    body: JSON.stringify({
+      model: "llama-3.3-70b-versatile",
+      stream: true,
+      temperature: TEMPERATURE,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: text },
+      ],
+    }),
+  });
+  await assertOk(response, "Groq");
+  for await (const data of eventData(response)) {
+    if (data === "[DONE]") return;
+    const event = JSON.parse(data) as {
+      choices?: { delta?: { content?: string } }[];
+    };
+    const chunk = event.choices?.[0]?.delta?.content;
+    if (chunk) yield chunk;
+  }
+};
+
+/**
+ * Not wired yet (no free tier). To add it: POST
+ * https://api.anthropic.com/v1/messages with `x-api-key: ANTHROPIC_API_KEY`,
+ * `anthropic-version: 2023-06-01`, `stream: true`, `system: SYSTEM_PROMPT` and
+ * the text as the one user message, then yield `delta.text` from every
+ * `content_block_delta` event (eventData above already splits the stream).
+ */
+const anthropic: Provider = async function* () {
+  throw new SummaryError("provider", "Le fournisseur anthropic n'est pas encore branché");
+};
+
+const PROVIDERS: Partial<Record<string, Provider>> = { gemini, groq, anthropic };
+
+/**
+ * The summary as it streams from the provider named by SUMMARY_PROVIDER.
+ * Every failure comes out as a SummaryError.
+ */
+export async function* summarize(text: string): AsyncGenerator<string> {
+  const name = process.env.SUMMARY_PROVIDER ?? "gemini";
+  const provider = PROVIDERS[name];
+  if (!provider) {
+    throw new SummaryError("provider", `SUMMARY_PROVIDER inconnu : ${name}`);
+  }
+  try {
+    yield* provider(text, AbortSignal.timeout(LLM_TIMEOUT_MS));
+  } catch (error) {
+    if (error instanceof SummaryError) throw error;
+    if (isTimeout(error)) {
+      throw new SummaryError("timeout", "Le résumé a pris plus de 20 s");
+    }
+    console.error(error);
+    throw new SummaryError("provider", "Le fournisseur de résumé a échoué");
+  }
+}
