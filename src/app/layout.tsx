@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AiAnnouncement } from "@/components/ai-announcement";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { Sidebar } from "@/components/sidebar";
 import { THEME_SCRIPT } from "@/lib/settings";
@@ -100,6 +101,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </main>
         </div>
         <MobileTabBar />
+        <AiAnnouncement />
       </body>
     </html>
   );

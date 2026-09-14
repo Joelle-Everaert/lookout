@@ -17,6 +17,8 @@ export type Settings = {
   /** Summarise an article as soon as the reading panel opens it. */
   autoSummarize: boolean;
   summaryLanguage: SummaryLanguage;
+  /** Set once the AI summary announcement has been dismissed, so it shows only once. */
+  aiAnnouncementSeen: boolean;
 };
 
 export const SETTINGS_KEY = "lookout.settings";
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // keeps this from draining the free tier.
   autoSummarize: true,
   summaryLanguage: "fr",
+  aiAnnouncementSeen: false,
 };
 
 /** Only the 1000 most recently read articles are kept. */

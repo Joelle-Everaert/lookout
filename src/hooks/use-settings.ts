@@ -94,6 +94,16 @@ export function useSettings() {
     [write],
   );
 
+  const markAiAnnouncementSeen = useCallback(
+    () =>
+      write((previous) =>
+        previous.aiAnnouncementSeen
+          ? previous
+          : { ...previous, aiAnnouncementSeen: true },
+      ),
+    [write],
+  );
+
   const setSummaryLanguage = useCallback(
     (next: SummaryLanguage) =>
       write((previous) => ({ ...previous, summaryLanguage: next })),
@@ -107,6 +117,7 @@ export function useSettings() {
     setTheme,
     setAutoSummarize,
     setSummaryLanguage,
+    markAiAnnouncementSeen,
     markRead,
     unmarkRead,
     toggleSource,

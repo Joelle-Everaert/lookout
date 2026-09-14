@@ -8,6 +8,11 @@ Do not run `git commit`, `git push`, `git tag`, or any history-rewriting command
 unless I explicitly ask for it in that message. Leave the work in the working
 tree and tell me what is ready to be committed.
 
+## Git and GitHub in English
+
+Commit messages, branch names, pull request titles and descriptions, and
+review comments are written in English.
+
 ## Code and comments in English
 
 Identifiers, comments, JSDoc, type names, and test names are written in English.

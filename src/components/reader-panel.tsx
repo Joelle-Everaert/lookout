@@ -9,26 +9,19 @@ import {
   EnvelopeSimpleOpenIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { ArticleThumbnail } from "@/components/article-thumbnail";
 import { SummaryBlock } from "@/components/summary-block";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useDesktop } from "@/hooks/use-desktop";
 import { useSavedArticles } from "@/hooks/use-saved-articles";
 import { useSettings } from "@/hooks/use-settings";
 import type { Article } from "@/lib/articles";
 import { relativeTime } from "@/lib/format";
 
-/** Tailwind's lg: the panel becomes a column from here, a bottom sheet below. */
-const DESKTOP = "(min-width: 1024px)";
 /** Drag the sheet down past this many pixels to dismiss it. */
 const DISMISS_DISTANCE = 120;
-
-function subscribeDesktop(onChange: () => void) {
-  const query = window.matchMedia(DESKTOP);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
 
 function isTyping(target: EventTarget | null) {
   return (
@@ -37,14 +30,6 @@ function isTyping(target: EventTarget | null) {
       ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
   );
 }
-
-const useDesktop = () =>
-  useSyncExternalStore(
-    subscribeDesktop,
-    () => window.matchMedia(DESKTOP).matches,
-    () => false,
-  );
-
 
 /**
  * Opens an article in place instead of in a new tab: a third column on
