@@ -2,6 +2,8 @@ import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
+import Parser from "rss-parser";
+import { feedsFor } from "./feeds.ts";
 
 /** Why a summary could not be made, as a code the reading panel can phrase. */
 export type SummaryFailure =
@@ -223,16 +225,55 @@ async function hackerNewsPost(id: string): Promise<string> {
       title?: string;
       text?: string | null;
     };
-    // A whole document: given a bare fragment, linkedom builds no <body> and
-    // the text comes back empty.
-    const { document } = parseHTML(
-      `<!doctype html><html><body>${text ?? ""}</body></html>`,
-    );
-    return `${title ?? ""}. ${document.body.textContent ?? ""}`
-      .replace(/\s+/g, " ")
-      .trim();
+    return `${title ?? ""}. ${fragmentText(text ?? "")}`.trim();
   } catch (error) {
     throw toFailure(error);
+  }
+}
+
+function fragmentText(html: string): string {
+  // A whole document: given a bare fragment, linkedom builds no <body> and
+  // the text comes back empty.
+  const { document } = parseHTML(`<!doctype html><html><body>${html}</body></html>`);
+  return (document.body.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+const feedParser = new Parser();
+
+/** The text the feed `xml` publishes for the article at `url`, if any. */
+export async function feedItemText(xml: string, url: string): Promise<string | undefined> {
+  const { items } = await feedParser.parseString(xml);
+  const key = normalizeUrl(url);
+  const item = items.find((entry) => entry.link && normalizeUrl(entry.link) === key);
+  const html = (item?.["content:encoded"] as string | undefined) ?? item?.content;
+  return html ? fragmentText(html) : undefined;
+}
+
+/**
+ * A page behind an anti-bot wall can still be read from its own site's feed
+ * when that feed carries the full text: Dezeen's pages answer a Cloudflare
+ * challenge, its feed does not. Only the workspace's own feeds are tried, so
+ * this fetches nothing a reader could point it at.
+ */
+async function pageText(url: URL): Promise<string> {
+  try {
+    return readableText(await fetchPage(url));
+  } catch (error) {
+    const feed =
+      error instanceof SummaryError && error.reason === "blocked"
+        ? feedsFor().find((f) => new URL(f.url).hostname === url.hostname)
+        : undefined;
+    if (!feed) throw error;
+    const text = await fetch(feed.url, {
+      signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+      headers: { "user-agent": BROWSER_HEADERS["user-agent"] },
+    })
+      .then((response) => (response.ok ? response.text() : undefined))
+      .then((xml) => (xml ? feedItemText(xml, url.href) : undefined))
+      .catch(() => undefined);
+    // A feed that only carries a teaser is no better than the wall.
+    if (!text || text.split(" ").length < MIN_PAGE_WORDS) throw error;
+    return text;
   }
 }
 
@@ -248,7 +289,7 @@ export async function extractText(raw: string): Promise<string> {
   const post = raw.match(HN_ITEM);
   const text = post
     ? await hackerNewsPost(post[1])
-    : readableText(await fetchPage(url));
+    : await pageText(url);
 
   const words = text.split(" ").filter(Boolean);
   if (words.length < (post ? MIN_POST_WORDS : MIN_PAGE_WORDS)) {

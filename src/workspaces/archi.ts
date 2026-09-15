@@ -40,7 +40,10 @@ export const archi: Workspace = {
       name: "The Architectural Review",
       url: "https://www.architectural-review.com/feed",
       category: "architecture",
-      cadence: "weekly",
+      // "blog" rather than "weekly", here and for A+ and Chroniques: the
+      // reading panel hides the AI summary on weekly sources, which is meant
+      // for newsletter digests, and these sites publish full articles.
+      cadence: "blog",
     },
     {
       id: "a-plus",
@@ -50,14 +53,14 @@ export const archi: Workspace = {
       // recognises the /wp-json/ path.
       url: "https://a-plus.be/wp-json/wp/v2/posts?per_page=20&lang=fr&_fields=date_gmt,link,title,excerpt",
       category: "architecture",
-      cadence: "weekly",
+      cadence: "blog",
     },
     {
       id: "chroniques-architecture",
       name: "Chroniques d'architecture",
       url: "https://chroniques-architecture.com/feed/",
       category: "architecture",
-      cadence: "weekly",
+      cadence: "blog",
     },
     {
       id: "dezeen",

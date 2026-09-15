@@ -102,7 +102,7 @@ async function requestSummary(article: Article, language: SummaryLanguage) {
 
     const bullets = parseBullets(text);
     update(
-      article.id,
+      key,
       bullets.length > 0
         ? { status: "done", bullets }
         : { status: "error", bullets: [], error: "le modèle n'en a rien tiré" },

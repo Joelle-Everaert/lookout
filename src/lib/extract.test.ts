@@ -2,10 +2,23 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   extractText,
+  feedItemText,
   isBotChallenge,
   isPublicAddress,
   readableText,
 } from "./extract.ts";
+
+test("feedItemText reads the full text a feed carries for an article", async () => {
+  const xml = `<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Dezeen</title>
+    <item><title>Other</title><link>https://www.dezeen.com/2026/09/14/other/</link><content:encoded><![CDATA[<p>Not this one</p>]]></content:encoded></item>
+    <item><title>Hotel</title><link>https://www.dezeen.com/2026/09/15/hotel/</link><description>Teaser</description><content:encoded><![CDATA[<p>Full <b>article</b> text</p>]]></content:encoded></item>
+  </channel></rss>`;
+  assert.equal(
+    await feedItemText(xml, "https://www.dezeen.com/2026/09/15/hotel/?utm_source=rss"),
+    "Full article text",
+  );
+  assert.equal(await feedItemText(xml, "https://www.dezeen.com/missing/"), undefined);
+});
 
 test("isBotChallenge spots anti-bot interstitials, not articles about bots", () => {
   // Anubis as xeiaso.net serves it to a French Accept-Language.
