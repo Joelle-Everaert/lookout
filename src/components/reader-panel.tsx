@@ -293,14 +293,25 @@ function ReaderBody({
           </a>
         </Title>
 
-        <ArticleThumbnail
-          article={article}
-          // Same 4:3 crop as the list row, so the panel shows the picture the
-          // reader just clicked rather than a different slice of it.
+        {/* Same target as the title link, so it stays out of the tab order
+            and the accessibility tree rather than announcing a duplicate. */}
+        <a
+          href={article.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          tabIndex={-1}
+          aria-hidden
           // Capped and centred: at full width it took more height than the
           // screen can spare above the actions, on a phone as on desktop.
-          className="mx-auto mt-5 aspect-[4/3] w-full max-w-72 rounded-xl text-5xl lg:max-w-[26rem]"
-        />
+          className="mx-auto mt-5 block w-full max-w-72 lg:max-w-[26rem]"
+        >
+          <ArticleThumbnail
+            article={article}
+            // Same 4:3 crop as the list row, so the panel shows the picture the
+            // reader just clicked rather than a different slice of it.
+            className="aspect-[4/3] w-full rounded-xl text-5xl"
+          />
+        </a>
 
         {/* A weekly digest is a list of links: three bullets over it would
             summarise nothing. */}
