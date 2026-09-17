@@ -74,7 +74,7 @@ export function ArticleRow({
           {article.cadence === "release" ? (
             <Badge
               variant="secondary"
-              className="min-w-0 bg-release/10 font-normal text-release"
+              className="min-w-0 shrink bg-release/10 font-normal text-release"
             >
               <TagIcon aria-hidden />
               <span className="truncate">{article.source}</span>
@@ -82,9 +82,9 @@ export function ArticleRow({
           ) : (
             <Badge
               variant="secondary"
-              className="min-w-0 truncate bg-accent font-normal text-muted-foreground transition-colors duration-200 ease-fluid group-hover:text-foreground"
+              className="min-w-0 shrink bg-accent font-normal text-muted-foreground transition-colors duration-200 ease-fluid group-hover:text-foreground"
             >
-              {article.source}
+              <span className="truncate">{article.source}</span>
             </Badge>
           )}
 
