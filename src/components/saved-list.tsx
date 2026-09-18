@@ -7,20 +7,16 @@ import { EmptyState } from "@/components/empty-state";
 import { ReaderPanel } from "@/components/reader-panel";
 import { Button } from "@/components/ui/button";
 import { type SavedArticle, useSavedArticles } from "@/hooks/use-saved-articles";
-import { useSettings } from "@/hooks/use-settings";
 import type { Article } from "@/lib/articles";
 
 export function SavedList() {
-  const { readIds, markRead, unmarkRead } = useSettings();
   const { saved, restore, unsave } = useSavedArticles();
   /** On this page a tap on the bookmark makes the row vanish, so it can be taken back. */
   const [removed, setRemoved] = useState<SavedArticle>();
   const [open, setOpen] = useState<Article | null>(null);
 
-  const openArticle = (article: Article) => {
-    markRead(article.id);
-    setOpen(article);
-  };
+  /** Deliberately does not mark read: an article kept here has no such state. */
+  const openArticle = (article: Article) => setOpen(article);
 
   const remove = (id: string) => {
     setRemoved(saved.find((article) => article.id === id));
@@ -63,10 +59,7 @@ export function SavedList() {
             <ArticleRow
               key={article.id}
               article={article}
-              read={readIds.has(article.id)}
               absoluteTime={false}
-              onRead={markRead}
-              onUnread={unmarkRead}
               saved
               onToggleSave={(a) => remove(a.id)}
               active={open?.id === article.id}
@@ -79,6 +72,7 @@ export function SavedList() {
       <ReaderPanel
         article={open}
         articles={saved}
+        readState={false}
         onOpen={openArticle}
         onClose={() => setOpen(null)}
       />

@@ -41,12 +41,15 @@ export function ReaderPanel({
   articles,
   onOpen,
   onClose,
+  readState = true,
 }: {
   article: Article | null;
   /** The list as currently shown, filters applied. */
   articles: Article[];
   onOpen: (article: Article) => void;
   onClose: () => void;
+  /** False in a list with no read notion (À lire), which drops the toggle. */
+  readState?: boolean;
 }) {
   const desktop = useDesktop();
 
@@ -152,6 +155,7 @@ export function ReaderPanel({
           previous={previous}
           onOpen={onOpen}
           onClose={onClose}
+          readState={readState}
           desktop
         />
       </aside>
@@ -177,6 +181,7 @@ export function ReaderPanel({
           previous={previous}
             onOpen={onOpen}
             onClose={onClose}
+            readState={readState}
             desktop={false}
           />
         ) : null}
@@ -191,6 +196,7 @@ function ReaderBody({
   previous,
   onOpen,
   onClose,
+  readState,
   desktop,
 }: {
   article: Article;
@@ -198,6 +204,7 @@ function ReaderBody({
   previous: Article | undefined;
   onOpen: (article: Article) => void;
   onClose: () => void;
+  readState: boolean;
   desktop: boolean;
 }) {
   const { readIds, markRead, unmarkRead } = useSettings();
@@ -220,19 +227,23 @@ function ReaderBody({
         <div className="ml-auto flex items-center gap-1">
           {/* Labelled: an icon alone read as nothing. Opening marks the
               article read, so this is mostly the way back to unread. */}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => (read ? unmarkRead(article.id) : markRead(article.id))}
-            className="text-muted-foreground"
-          >
-            {read ? (
-              <EnvelopeSimpleIcon aria-hidden />
-            ) : (
-              <EnvelopeSimpleOpenIcon aria-hidden />
-            )}
-            {read ? "Marquer non lu" : "Marquer lu"}
-          </Button>
+          {readState ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                read ? unmarkRead(article.id) : markRead(article.id)
+              }
+              className="text-muted-foreground"
+            >
+              {read ? (
+                <EnvelopeSimpleIcon aria-hidden />
+              ) : (
+                <EnvelopeSimpleOpenIcon aria-hidden />
+              )}
+              {read ? "Marquer non lu" : "Marquer lu"}
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             size="icon-sm"

@@ -158,7 +158,7 @@ export function Sidebar() {
             >
               <IconComponent className="size-4.5 shrink-0" aria-hidden />
               {label}
-              {href === "/a-lire" && saved.length > 0 ? (
+              {href === "/later" && saved.length > 0 ? (
                 <span className="ml-auto font-mono text-xs text-muted-foreground">
                   {saved.length}
                   <span className="sr-only"> articles</span>

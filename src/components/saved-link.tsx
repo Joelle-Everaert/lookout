@@ -18,7 +18,7 @@ export function SavedLink() {
       size="icon-sm"
       className="relative md:hidden"
     >
-      <Link href="/a-lire" aria-label={label} title={label}>
+      <Link href="/later" aria-label={label} title={label}>
         <BookmarkSimpleIcon aria-hidden />
         {saved.length > 0 ? (
           <span

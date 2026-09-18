@@ -101,7 +101,7 @@
      plate carrying the source's initials rather than a broken <img>. */
   --thumb: linear-gradient(135deg, #efedea, #dcd9d4);
   /* A read article stays legible, it just stops competing for attention. */
-  --read-opacity: 0.85;
+  --read-opacity: 0.92;
 }
 
 .dark {
@@ -136,7 +136,7 @@
   --sidebar-ring: #93a9ff;
 
   --thumb: linear-gradient(135deg, #2b3350, #171a24);
-  --read-opacity: 0.6;
+  --read-opacity: 0.75;
 }
 
 @layer base {

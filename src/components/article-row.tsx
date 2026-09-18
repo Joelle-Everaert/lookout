@@ -22,11 +22,15 @@ export function ArticleRow({
   onOpen,
 }: {
   article: Article;
-  read: boolean;
+  /**
+   * Left out by a list with no read notion of its own (À lire): the row then
+   * drops the dot and always renders at full strength, like an unread one.
+   */
+  read?: boolean;
   /** Outside today's group, where "hier" only repeats the day header. */
   absoluteTime: boolean;
-  onRead: (id: string) => void;
-  onUnread: (id: string) => void;
+  onRead?: (id: string) => void;
+  onUnread?: (id: string) => void;
   saved: boolean;
   onToggleSave: (article: Article) => void;
   /** The article currently open in the reading panel. */
@@ -53,21 +57,23 @@ export function ArticleRow({
 
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={!read}
-            onClick={() => (read ? onUnread(article.id) : onRead(article.id))}
-            // before: widens the 6px dot to a 26px target without moving the row.
-            className="relative z-10 flex size-1.5 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-2.5 before:rounded-full focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <span
-              className={`size-1.5 rounded-full ${read ? "ring-1 ring-input ring-inset" : "bg-primary"}`}
-              aria-hidden
-            />
-            <span className="sr-only">
-              {read ? "Marquer comme non lu" : "Marquer comme lu"}
-            </span>
-          </button>
+          {onRead && onUnread ? (
+            <button
+              type="button"
+              aria-pressed={!read}
+              onClick={() => (read ? onUnread(article.id) : onRead(article.id))}
+              // before: widens the 6px dot to a 26px target without moving the row.
+              className="relative z-10 flex size-1.5 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-2.5 before:rounded-full focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <span
+                className={`size-1.5 rounded-full ${read ? "ring-1 ring-input ring-inset" : "bg-primary"}`}
+                aria-hidden
+              />
+              <span className="sr-only">
+                {read ? "Marquer comme non lu" : "Marquer comme lu"}
+              </span>
+            </button>
+          ) : null}
 
           {/* Releases are things to act on, so they read louder than reading
               material. */}
@@ -105,7 +111,7 @@ export function ArticleRow({
               href={article.url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => onRead(article.id)}
+              onClick={() => onRead?.(article.id)}
               title="Ouvrir l'article original"
               className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-[color,scale] duration-200 ease-fluid hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:scale-90"
             >
