@@ -40,23 +40,40 @@ export function ArticleList({
   failed,
   category,
   focusedSource,
+  initialArticleId,
 }: {
   articles: Article[];
   failed: string[];
   category: Category;
   /** Feed id from /[category]/[source]. */
   focusedSource?: string;
+  /** From a shared link. Gone from the feed once it ages out of the window. */
+  initialArticleId?: string;
 }) {
   const { readIds, disabledSources, markRead, unmarkRead } = useSettings();
   const { savedIds, save, unsave } = useSavedArticles();
   /** Ids of the last bulk mark, so it can be taken back. */
   const [undoable, setUndoable] = useState<string[]>([]);
   /** A copy rather than an id: it stays open if a filter drops it from the list. */
-  const [open, setOpen] = useState<Article | null>(null);
+  const [open, setOpen] = useState<Article | null>(
+    () => articles.find((article) => article.id === initialArticleId) ?? null,
+  );
+
+  // The address bar follows the reader, so it can be copied as is. Replaced
+  // rather than pushed: Back leaves the page, it does not replay articles.
+  const listPath = focusedSource
+    ? `/${category}/${focusedSource}`
+    : `/${category}`;
 
   const openArticle = (article: Article) => {
     markRead(article.id);
     setOpen(article);
+    window.history.replaceState(null, "", `${listPath}/${article.id}`);
+  };
+
+  const closeArticle = () => {
+    setOpen(null);
+    window.history.replaceState(null, "", listPath);
   };
 
   const feeds = feedsFor(category);
@@ -253,7 +270,7 @@ export function ArticleList({
         article={open}
         articles={visible}
         onOpen={openArticle}
-        onClose={() => setOpen(null)}
+        onClose={closeArticle}
       />
     </>
   );

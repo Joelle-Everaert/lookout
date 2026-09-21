@@ -13,9 +13,11 @@ import { workspace } from "@/workspaces";
 async function Feed({
   category,
   source,
+  articleId,
 }: {
   category: Category;
   source?: string;
+  articleId?: string;
 }) {
   const { articles, failed } = await getArticles(category);
   return (
@@ -24,17 +26,21 @@ async function Feed({
       failed={failed}
       category={category}
       focusedSource={source}
+      initialArticleId={articleId}
     />
   );
 }
 
-/** Shared by /[category] and /[category]/[source]. */
+/** Shared by /[category], /[category]/[source] and the article links under them. */
 export function CategoryView({
   category,
   source,
+  articleId,
 }: {
   category: Category;
   source?: string;
+  /** Opened in the reader on arrival. */
+  articleId?: string;
 }) {
   const label = workspace.categories.find((c) => c.id === category)?.label ?? category;
   // Deliberately not naming the focused source here: this is a server
@@ -71,7 +77,7 @@ export function CategoryView({
       </header>
 
       <Suspense key={category} fallback={<ArticleListSkeleton />}>
-        <Feed category={category} source={source} />
+        <Feed category={category} source={source} articleId={articleId} />
       </Suspense>
     </div>
   );

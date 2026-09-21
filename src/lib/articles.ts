@@ -152,6 +152,11 @@ function articleId(url: string): string {
   return createHash("sha1").update(url).digest("hex").slice(0, 16);
 }
 
+/** Tells a shared /[category]/[id] link apart from a /[category]/[source] one. */
+export function isArticleId(segment: string): boolean {
+  return /^[0-9a-f]{16}$/.test(segment);
+}
+
 /** Picks the reader from the URL: two JSON APIs by their path, RSS or Atom otherwise. */
 async function readEntries(url: string, body: string): Promise<Entry[]> {
   if (url.startsWith(HN_SEARCH)) return fromHackerNews(body);

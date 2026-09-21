@@ -5,11 +5,13 @@ import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   BookmarkSimpleIcon,
+  CheckIcon,
   EnvelopeSimpleIcon,
   EnvelopeSimpleOpenIcon,
+  ExportIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArticleThumbnail } from "@/components/article-thumbnail";
 import { SummaryBlock } from "@/components/summary-block";
 import { Button } from "@/components/ui/button";
@@ -212,6 +214,24 @@ function ReaderBody({
   const read = readIds.has(article.id);
   const saved = savedIds.has(article.id);
   const Title = desktop ? "h2" : SheetTitle;
+  const [copied, setCopied] = useState(false);
+
+  /**
+   * Built from the article rather than read off the address bar, so a link
+   * shared from À lire or a filtered list still lands on the plain category.
+   * The system share sheet where there is one (phones), the clipboard otherwise.
+   */
+  const share = async () => {
+    const url = `${window.location.origin}/${article.category}/${article.id}`;
+    if (navigator.share) {
+      // Rejects when the sheet is dismissed, which is not an error.
+      await navigator.share({ title: article.title, url }).catch(() => {});
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   return (
     <>
@@ -261,7 +281,9 @@ function ReaderBody({
         data-reader-scroll
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6"
       >
-        {/* Bookmark at the end of the meta line, where the list row keeps it. */}
+        {/* Share and bookmark at the end of the meta line, where the list row
+            keeps its bookmark: the actions on the article itself, apart from
+            the reader's own controls up top. */}
         <div className="flex items-center gap-2">
           <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted-foreground">
             <span className="text-foreground">{article.source}</span>
@@ -278,18 +300,30 @@ function ReaderBody({
               </>
             ) : null}
           </p>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-pressed={saved}
-            onClick={() => (saved ? unsave(article.id) : save(article))}
-            className={`-my-1 ml-auto ${saved ? "text-primary" : "text-muted-foreground"}`}
-          >
-            <BookmarkSimpleIcon weight={saved ? "fill" : "regular"} aria-hidden />
-            <span className="sr-only">
-              {saved ? "Retirer de À lire" : "Garder pour plus tard"}
-            </span>
-          </Button>
+          <div className="-my-1 ml-auto flex shrink-0 items-center">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={share}
+              aria-label={copied ? "Lien copié" : "Partager"}
+              title={copied ? "Lien copié" : "Partager"}
+              className="text-muted-foreground"
+            >
+              {copied ? <CheckIcon aria-hidden /> : <ExportIcon aria-hidden />}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-pressed={saved}
+              onClick={() => (saved ? unsave(article.id) : save(article))}
+              className={saved ? "text-primary" : "text-muted-foreground"}
+            >
+              <BookmarkSimpleIcon weight={saved ? "fill" : "regular"} aria-hidden />
+              <span className="sr-only">
+                {saved ? "Retirer de À lire" : "Garder pour plus tard"}
+              </span>
+            </Button>
+          </div>
         </div>
 
         <Title className="mt-3 text-2xl leading-tight font-semibold tracking-[-0.02em] text-foreground">
