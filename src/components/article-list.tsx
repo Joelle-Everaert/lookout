@@ -178,7 +178,7 @@ export function ArticleList({
         {focused ? (
           <Link
             href={`/${category}`}
-            className="inline-flex items-center gap-1 rounded-4xl border border-primary/50 px-2 py-0.5 text-xs text-primary transition-colors duration-200 ease-fluid hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+            className="inline-flex items-center gap-1 rounded-4xl border border-primary/50 px-2 py-0.5 text-xs text-primary transition-colors duration-200 ease-fluid hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
           >
             <FunnelIcon className="size-3" aria-hidden />
             <span className="max-w-32 truncate">{focused.name}</span>
