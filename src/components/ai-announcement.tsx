@@ -114,7 +114,7 @@ function AnnouncementBody({ onDone }: { onDone: () => void }) {
           Compris
         </Button>
         <Button asChild variant="outline" size="lg">
-          <Link href="/reglages" onClick={onDone}>
+          <Link href="/settings" onClick={onDone}>
             Voir les réglages
           </Link>
         </Button>

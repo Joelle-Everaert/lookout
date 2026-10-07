@@ -107,7 +107,7 @@ export function ArticleList({
         description="Toutes les sources de cette catégorie sont désactivées, il n'y a donc rien à récupérer."
       >
         <Button asChild variant="outline">
-          <Link href="/reglages">Réactiver des sources</Link>
+          <Link href="/settings">Réactiver des sources</Link>
         </Button>
       </EmptyState>
     );
@@ -124,7 +124,7 @@ export function ArticleList({
       >
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button asChild variant="outline">
-            <Link href="/reglages">Ouvrir les réglages</Link>
+            <Link href="/settings">Ouvrir les réglages</Link>
           </Button>
           <Button asChild variant="ghost">
             <Link href={`/${category}`}>Voir toute la catégorie</Link>

@@ -51,5 +51,5 @@ export const NAV_ITEMS: NavItem[] = [
     category: c.id,
   })),
   { href: "/later", label: "À lire", icon: BookmarkSimpleIcon },
-  { href: "/reglages", label: "Réglages", icon: GearIcon },
+  { href: "/settings", label: "Réglages", icon: GearIcon },
 ];

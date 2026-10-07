@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
   // one in production too, and a local convenience has no business moving
   // where a production build writes its output.
   distDir: process.env.LOOKOUT_DIST_DIR ?? ".next",
+  // The settings route used to live at /reglages; keep old bookmarks working.
+  redirects: async () => [
+    { source: "/reglages", destination: "/settings", permanent: true },
+  ],
 };
 
 export default nextConfig;
