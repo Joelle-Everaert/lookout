@@ -26,6 +26,11 @@ const PROMPTS: Record<SummaryLanguage, string> = {
 
 /** Covers the whole stream, and Gemini's free tier slows down under load. */
 const LLM_TIMEOUT_MS = 30_000;
+/**
+ * A 20 minute video took 17 to 24 s to answer, and there is no page fetch to
+ * budget for, so it gets what the route's maxDuration leaves.
+ */
+const VIDEO_TIMEOUT_MS = 40_000;
 /** Low: the prompt asks for facts from the text, not for variety. */
 const TEMPERATURE = 0.2;
 /**
@@ -35,8 +40,11 @@ const TEMPERATURE = 0.2;
  */
 const MAX_OUTPUT_TOKENS = 400;
 
+/** An article's extracted text, or the URL of a YouTube video to watch. */
+export type Content = { text: string } | { video: string };
+
 type Provider = (
-  text: string,
+  content: Content,
   prompt: string,
   signal: AbortSignal,
 ) => AsyncGenerator<string>;
@@ -95,8 +103,14 @@ async function* eventData(response: Response): AsyncGenerator<string> {
  * streaming in well under a second where gemini-3.6-flash thinks for 3 to 4,
  * which three factual bullets gain nothing from. It rejects a thinking config,
  * so none is sent.
+ *
+ * A YouTube URL goes in as fileData: Gemini fetches and watches the video
+ * itself (public videos only, 8 hours a day on the free tier). A 20 minute
+ * video costs about 167k prompt tokens, against a few thousand for an article.
  */
-const gemini: Provider = async function* (text, prompt, signal) {
+const gemini: Provider = async function* (content, prompt, signal) {
+  const part =
+    "video" in content ? { fileData: { fileUri: content.video } } : { text: content.text };
   const response = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:streamGenerateContent?alt=sse",
     {
@@ -108,7 +122,7 @@ const gemini: Provider = async function* (text, prompt, signal) {
       },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: prompt }] },
-        contents: [{ role: "user", parts: [{ text }] }],
+        contents: [{ role: "user", parts: [part] }],
         generationConfig: {
           temperature: TEMPERATURE,
           maxOutputTokens: MAX_OUTPUT_TOKENS,
@@ -132,7 +146,10 @@ const gemini: Provider = async function* (text, prompt, signal) {
  * Groq's OpenAI-compatible endpoint. Fast, but its free tier caps tokens per
  * minute low enough that two long articles in a row can hit a 429.
  */
-const groq: Provider = async function* (text, prompt, signal) {
+const groq: Provider = async function* (content, prompt, signal) {
+  if ("video" in content) {
+    throw new SummaryError("unsupported", "Groq ne sait pas résumer une vidéo");
+  }
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     signal,
@@ -147,7 +164,7 @@ const groq: Provider = async function* (text, prompt, signal) {
       max_tokens: MAX_OUTPUT_TOKENS,
       messages: [
         { role: "system", content: prompt },
-        { role: "user", content: text },
+        { role: "user", content: content.text },
       ],
     }),
   });
@@ -180,9 +197,10 @@ const PROVIDERS: Partial<Record<string, Provider>> = { gemini, groq, anthropic }
  * Every failure comes out as a SummaryError.
  */
 export async function* summarize(
-  text: string,
+  content: Content,
   language: SummaryLanguage,
 ): AsyncGenerator<string> {
+  const timeout = "video" in content ? VIDEO_TIMEOUT_MS : LLM_TIMEOUT_MS;
   const name = process.env.SUMMARY_PROVIDER ?? "gemini";
   const provider = PROVIDERS[name];
   if (!provider) {
@@ -191,9 +209,9 @@ export async function* summarize(
   try {
     let written = "";
     for await (const chunk of provider(
-      text,
+      content,
       PROMPTS[language],
-      AbortSignal.timeout(LLM_TIMEOUT_MS),
+      AbortSignal.timeout(timeout),
     )) {
       const cut = extraBulletAt(written + chunk);
       if (cut !== -1) {
@@ -211,7 +229,7 @@ export async function* summarize(
     if (isTimeout(error)) {
       throw new SummaryError(
         "timeout",
-        `Le résumé a pris plus de ${LLM_TIMEOUT_MS / 1000} s`,
+        `Le résumé a pris plus de ${timeout / 1000} s`,
       );
     }
     console.error(error);

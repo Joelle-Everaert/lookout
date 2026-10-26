@@ -99,6 +99,15 @@ export const dev: Workspace = {
       cadence: "blog",
     },
     {
+      id: "theo",
+      name: "Theo · t3.gg",
+      // A YouTube channel's own feed. Its videos have no text to extract, so
+      // their summary comes from Gemini watching the video (see summarize.ts).
+      url: "https://www.youtube.com/feeds/videos.xml?channel_id=UCbRP3c757lWg9M-U7TyEkXA",
+      category: "frontend",
+      cadence: "daily",
+    },
+    {
       id: "this-week-in-react",
       name: "This Week in React",
       // Covers React, Next.js and TypeScript releases in one weekly roundup,

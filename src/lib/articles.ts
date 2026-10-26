@@ -192,6 +192,8 @@ async function fetchFeed(feed: Feed): Promise<Article[]> {
     const title = entry.title?.trim();
     const time = entry.date ? Date.parse(entry.date) : Number.NaN;
     if (!url || !title || Number.isNaN(time)) return [];
+    // A YouTube channel's feed mixes in its Shorts: a minute of clip, nothing to read or summarise.
+    if (url.includes("youtube.com/shorts/")) return [];
     if (feed.titleMatch && !feed.titleMatch.test(title)) return [];
 
     return [

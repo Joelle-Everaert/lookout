@@ -4,6 +4,7 @@ import {
   normalizeUrl,
   type SummaryFailure,
   SummaryError,
+  youTubeVideo,
 } from "@/lib/extract";
 import { takeCall } from "@/lib/rate-limit";
 import { isSummaryLanguage } from "@/lib/settings";
@@ -113,8 +114,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const text = await extractText(url);
-    const chunks = summarize(text, language);
+    const video = youTubeVideo(url);
+    const chunks = summarize(video ? { video } : { text: await extractText(url) }, language);
     // Waits for the first chunk before answering, so a bad key or a spent
     // quota still gets a real status code instead of an empty 200.
     const first = await chunks.next();

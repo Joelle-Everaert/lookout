@@ -77,6 +77,21 @@ export function normalizeUrl(raw: string): string {
   return url.toString();
 }
 
+/**
+ * The canonical watch URL when `raw` points at a YouTube video. Such a page
+ * has no text to extract: Gemini is handed the video itself instead.
+ */
+export function youTubeVideo(raw: string): string | undefined {
+  const url = new URL(raw);
+  const id =
+    url.hostname === "youtu.be"
+      ? url.pathname.slice(1)
+      : /(?:^|\.)youtube\.com$/.test(url.hostname) && url.pathname === "/watch"
+        ? url.searchParams.get("v")
+        : null;
+  return id && /^[\w-]{11}$/.test(id) ? `https://www.youtube.com/watch?v=${id}` : undefined;
+}
+
 export function isTimeout(error: unknown): boolean {
   return error instanceof Error && error.name === "TimeoutError";
 }

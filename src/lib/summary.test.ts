@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeUrl } from "./extract.ts";
+import { normalizeUrl, youTubeVideo } from "./extract.ts";
 import { extraBulletAt, parseBullets } from "./format.ts";
 import { takeCall } from "./rate-limit.ts";
 
@@ -15,6 +15,15 @@ test("normalizeUrl drops tracking parameters and the fragment, keeps the rest", 
     "https://news.ycombinator.com/item?id=49685036",
   );
   assert.throws(() => normalizeUrl("pas une url"), { reason: "invalid" });
+});
+
+test("youTubeVideo recognises a video link and nothing else", () => {
+  const watch = "https://www.youtube.com/watch?v=5Bmp9cz1JN8";
+  assert.equal(youTubeVideo(watch), watch);
+  assert.equal(youTubeVideo("https://youtu.be/5Bmp9cz1JN8"), watch);
+  assert.equal(youTubeVideo("https://m.youtube.com/watch?si=x&v=5Bmp9cz1JN8"), watch);
+  assert.equal(youTubeVideo("https://www.youtube.com/channel/UCbRP3c757lWg9M-U7TyEkXA"), undefined);
+  assert.equal(youTubeVideo("https://notyoutube.com/watch?v=5Bmp9cz1JN8"), undefined);
 });
 
 test("parseBullets reads a stream mid-sentence and stops at three", () => {
